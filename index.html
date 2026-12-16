@@ -90,7 +90,12 @@ function today(){return new Date().toISOString().slice(0,10)}
 function hhmm(){return new Date().toLocaleTimeString("it-IT",{hour:"2-digit",minute:"2-digit"})}
 function setSt(t){stMsg=t;if($("ss"))$("ss").textContent=t;$("unlink").style.display=rd(LNK,"")?"":"none"}
 function call(p){var u=rd(LNK,"");if(!u)return Promise.reject(new Error("non collegato"));
- return fetch(u+(u.indexOf("?")>-1?"&":"?")+p).then(function(r){return r.json()}).then(function(j){if(j.errore)throw new Error(j.errore);return j})}
+ return new Promise(function(res,rej){var cb="sdc_"+Date.now().toString(36)+Math.floor(Math.random()*1e6),sc=document.createElement("script"),done=false;
+  function fine(){done=true;clearTimeout(tm);try{delete window[cb]}catch(e){window[cb]=undefined}if(sc.parentNode)sc.parentNode.removeChild(sc)}
+  var tm=setTimeout(function(){if(!done){fine();rej(new Error("nessuna risposta"))}},25000);
+  window[cb]=function(j){if(done)return;fine();if(j&&j.errore)rej(new Error(j.errore));else res(j)};
+  sc.onerror=function(){if(!done){fine();rej(new Error("Foglio non raggiungibile"))}};
+  sc.src=u+(u.indexOf("?")>-1?"&":"?")+p+"&callback="+cb;document.head.appendChild(sc)})}
 function q(a){var l=rd(QK,[]);l.push(a);wr(QK,l)}
 function flush(){var l=rd(QK,[]);if(!l.length)return Promise.resolve();var a=l[0];
  var p=a.a==="elimina"?"a=elimina&id="+encodeURIComponent(a.id):"a=stato&id="+encodeURIComponent(a.id)+"&st="+encodeURIComponent(a.st);
