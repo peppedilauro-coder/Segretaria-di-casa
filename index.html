@@ -31,8 +31,8 @@ input,select{padding:10px;border:1px solid var(--bd);border-radius:9px;backgroun
 <body>
 <main>
 <h1>Segretaria di casa</h1>
-<p class="sub">Scadenze, archivio e bollette da Gmail.</p>
-<div class="tabs"><button id="t1" class="on">Da pagare</button><button id="t2">Archivio</button><button id="t3">Aggiungi</button><button id="t4">Gmail</button></div>
+<p class="sub">Scadenze, archivio e bollette da Gmail e dal foglio.</p>
+<div class="tabs"><button id="t1" class="on">Da pagare</button><button id="t2">Archivio</button><button id="t3">Aggiungi</button><button id="t4">Collega</button></div>
 
 <section id="v1"></section>
 
@@ -48,11 +48,21 @@ input,select{padding:10px;border:1px solid var(--bd);border-radius:9px;backgroun
 <label>Tipo<select id="ty"></select></label>
 <label>Importo (€)<input id="im" type="number" step="0.01" min="0" required inputmode="decimal"></label>
 <label>Scadenza<input id="sc" type="date" required></label>
+<label>Autolettura dal (facoltativo)<input id="al" type="date"></label>
+<label>Autolettura al<input id="af" type="date"></label>
 <button class="go" type="submit">Salva bolletta</button>
 </form>
 </section>
 
 <section id="v4" class="hide">
+<div class="card g">
+<div class="nm">Foglio Google</div>
+<div class="mut">Sincronizza le bollette lette in automatico dal foglio: scadenze, importi e pagamenti sono gli stessi qui e nel foglio (e nel calendario).</div>
+<label>Link del foglio (scheda “Collegamento”)<input id="lk" placeholder="https://script.google.com/macros/s/…/exec?t=…" autocapitalize="off" autocorrect="off" spellcheck="false"></label>
+<button class="go" id="sync">Collega e sincronizza</button>
+<button class="b" id="unlink" style="display:none">Scollega dal foglio</button>
+<div class="mut" id="ss">Non collegato.</div>
+</div>
 <div class="card g">
 <label>ID client Google<input id="cid" placeholder="xxxx.apps.googleusercontent.com"></label>
 <label>Ricerca in Gmail<input id="gq" value="newer_than:60d (bolletta OR fattura OR scadenza OR addebito)"></label>
@@ -62,13 +72,13 @@ input,select{padding:10px;border:1px solid var(--bd);border-radius:9px;backgroun
 <div id="cands"></div>
 </section>
 
-<p class="note">I dati restano nel browser di questo dispositivo. L’estrazione è automatica ma può sbagliare: controlla sempre importo e data prima di confermare.</p>
+<p class="note">I dati restano nel browser di questo dispositivo; se colleghi il foglio si sincronizzano con il tuo foglio Google privato. L’estrazione è automatica ma può sbagliare: controlla sempre importo e data.</p>
 <button class="b x" id="wipe" style="margin-top:8px">Cancella tutti i miei dati</button>
 </main>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script>
-var KEY="sdc_bollette_v1",SEEN="sdc_seen_v1",CIDK="sdc_cid",data=[],seen=[],cands=[],TYPES=["Luce","Gas","Telefono / internet","Acqua","Assicurazione","Bollo auto","Condominio","Altro"];
+var LNK="sdc_link",QK="sdc_q",stMsg="",busy=false,KEY="sdc_bollette_v1",SEEN="sdc_seen_v1",CIDK="sdc_cid",data=[],seen=[],cands=[],TYPES=["Luce","Gas","Telefono / internet","Acqua","Assicurazione","Bollo auto","Condominio","Altro"];
 function rd(k,d){try{var r=localStorage.getItem(k);return r?JSON.parse(r):d}catch(e){return d}}
 function wr(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 function $(i){return document.getElementById(i)}
@@ -76,13 +86,36 @@ function eur(n){return Number(n).toLocaleString("it-IT",{minimumFractionDigits:2
 function dt(s){return new Date(s+"T12:00:00").toLocaleDateString("it-IT",{day:"numeric",month:"short",year:"numeric"})}
 function days(s){var a=new Date();a.setHours(12,0,0,0);return Math.round((new Date(s+"T12:00:00")-a)/864e5)}
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+function today(){return new Date().toISOString().slice(0,10)}
+function hhmm(){return new Date().toLocaleTimeString("it-IT",{hour:"2-digit",minute:"2-digit"})}
+function setSt(t){stMsg=t;if($("ss"))$("ss").textContent=t;$("unlink").style.display=rd(LNK,"")?"":"none"}
+function call(p){var u=rd(LNK,"");if(!u)return Promise.reject(new Error("non collegato"));
+ return fetch(u+(u.indexOf("?")>-1?"&":"?")+p).then(function(r){return r.json()}).then(function(j){if(j.errore)throw new Error(j.errore);return j})}
+function q(a){var l=rd(QK,[]);l.push(a);wr(QK,l)}
+function flush(){var l=rd(QK,[]);if(!l.length)return Promise.resolve();var a=l[0];
+ var p=a.a==="elimina"?"a=elimina&id="+encodeURIComponent(a.id):"a=stato&id="+encodeURIComponent(a.id)+"&st="+encodeURIComponent(a.st);
+ return call(p).catch(function(e){if(!/non trovata/.test(e.message))throw e}).then(function(){l.shift();wr(QK,l);return flush()})}
+function pushNew(){return data.filter(function(b){return !b.sid}).reduce(function(p,b){return p.then(function(){
+ return call("a=aggiungi&fo="+encodeURIComponent(b.fo)+"&ty="+encodeURIComponent(b.ty)+"&im="+b.im+"&sc="+b.sc+"&al="+(b.al||"")+"&af="+(b.af||"")).then(function(j){b.sid=j.id;wr(KEY,data);if(b.paid)q({a:"stato",id:j.id,st:"pagata"})})})},Promise.resolve())}
+function merge(rows){var n=0,inc=0;rows.forEach(function(r){
+ if(r.st==="da completare"||r.im===""||!r.sc){inc++;return}
+ var b=data.filter(function(x){return x.sid===r.id})[0],paid=r.st==="pagata";
+ if(!b){b={id:Date.now()+n++,sid:r.id};data.push(b)}
+ b.fo=r.fo;b.ty=r.ty;b.im=r.im;b.sc=r.sc;b.al=r.al||"";b.af=r.af||"";
+ if(paid&&!b.paid)b.paid=r.sc<today()?r.sc:today();
+ if(!paid&&b.paid)delete b.paid});return inc}
+function sync(){if(!rd(LNK,"")||busy)return Promise.resolve();busy=true;setSt("Sincronizzo…");
+ return flush().then(pushNew).then(flush).then(function(){return call("a=lista")}).then(function(j){
+  var ids={};j.righe.forEach(function(r){ids[r.id]=1});data=data.filter(function(b){return !b.sid||ids[b.sid]});
+  var inc=merge(j.righe);wr(KEY,data);setSt("Sincronizzato alle "+hhmm()+(inc?" · "+inc+" nel foglio da completare":""))})
+ .catch(function(e){setSt("Foglio non raggiunto ("+e.message+"). Riprovo al prossimo aggiornamento.")}).then(function(){busy=false;render()})}
 function tab(n){for(var i=1;i<=4;i++){$("v"+i).classList.toggle("hide",i!==n);$("t"+i).classList.toggle("on",i===n)}render()}
 function tag(d){var c=d<=0?"var(--bad)":d<=7?"var(--warn)":"var(--mut)";return '<span class="tag" style="color:'+c+'">'+(d<0?"Scaduta da "+(-d)+" g":d===0?"Scade oggi":"Tra "+d+" g")+'</span>'}
 function render(){
  var open=data.filter(function(b){return !b.paid}).sort(function(a,b){return a.sc<b.sc?-1:1}),h="";
  if(!open.length)h='<div class="empty">Nessuna scadenza. Aggiungi una bolletta o cercale in Gmail.</div>';
- open.forEach(function(b){h+='<div class="card"><div class="row"><div><div class="nm">'+esc(b.fo)+'</div><div class="mut">'+esc(b.ty)+' · scade il '+dt(b.sc)+'</div></div><div style="text-align:right"><div class="amt">'+eur(b.im)+'</div>'+tag(days(b.sc))+'</div></div><div class="acts"><button class="b p" onclick="pay('+b.id+')">Segna come pagata</button><button class="b x" onclick="del('+b.id+')">Elimina</button></div></div>'});
- $("v1").innerHTML=h;
+ open.forEach(function(b){h+='<div class="card"><div class="row"><div><div class="nm">'+esc(b.fo)+'</div><div class="mut">'+esc(b.ty)+' · scade il '+dt(b.sc)+'</div></div><div style="text-align:right"><div class="amt">'+eur(b.im)+'</div>'+tag(days(b.sc))+'</div></div>'+alLine(b)+'<div class="acts"><button class="b p" onclick="pay('+b.id+')">Segna come pagata</button><button class="b" onclick="cal('+b.id+')">Calendario</button><button class="b x" onclick="del('+b.id+')">Elimina</button></div></div>'});
+ $("v1").innerHTML=(rd(LNK,"")?'<div class="row" style="align-items:center;margin-bottom:10px"><span class="mut">'+esc(stMsg)+'</span><button class="b" onclick="sync()">↻ Aggiorna</button></div>':"")+(open.length?'<button class="go" style="width:100%;margin-bottom:12px" onclick="calAll()">Aggiungi tutte al calendario</button>':"")+h;
  var paid=data.filter(function(b){return b.paid}),ys={};paid.forEach(function(b){ys[b.paid.slice(0,4)]=1});
  var sel=$("yr"),cur=sel.value||"all";
  sel.innerHTML='<option value="all">Tutti gli anni</option>'+Object.keys(ys).sort().reverse().map(function(y){return '<option>'+y+'</option>'}).join("");
@@ -93,16 +126,29 @@ function render(){
  $("arch").innerHTML=list.length?list.map(function(b){return '<div class="card"><div class="row"><div><div class="nm">'+esc(b.fo)+'</div><div class="mut">'+esc(b.ty)+' · pagata il '+dt(b.paid)+'</div></div><div class="amt">'+eur(b.im)+'</div></div><div class="acts"><button class="b" onclick="undo('+b.id+')">Riporta da pagare</button><button class="b x" onclick="del('+b.id+')">Elimina</button></div></div>'}).join(""):'<div class="empty">L’archivio è vuoto.</div>';
  $("cands").innerHTML=cands.map(function(c,i){return '<div class="card g"><div class="mut">Da: '+esc(c.from)+' · '+esc(c.subj)+(c.pdf?(c.got?' · dati letti anche dal PDF':' · allegato PDF non leggibile'):'')+'</div>'+
   '<label>Fornitore<input id="cf'+i+'" value="'+esc(c.fo)+'"></label><label>Tipo<select id="ct'+i+'">'+TYPES.map(function(t){return '<option'+(t===c.ty?' selected':'')+'>'+t+'</option>'}).join("")+'</select></label>'+
-  '<label>Importo (€)<input id="ci'+i+'" type="number" step="0.01" value="'+(c.im||"")+'" placeholder="non trovato"></label><label>Scadenza<input id="cs'+i+'" type="date" value="'+(c.sc||"")+'"></label>'+
+  '<label>Importo (€)<input id="ci'+i+'" type="number" step="0.01" value="'+(c.im||"")+'" placeholder="non trovato"></label><label>Scadenza<input id="cs'+i+'" type="date" value="'+(c.sc||"")+'"></label><label>Autolettura dal (facoltativo)<input id="cl'+i+'" type="date" value="'+(c.al||"")+'"></label><label>Autolettura al<input id="cg'+i+'" type="date" value="'+(c.af||"")+'"></label>'+
   '<div class="acts"><button class="b p" onclick="okc('+i+')">Conferma</button><button class="b x" onclick="skip('+i+')">Ignora</button></div></div>'}).join("")}
-function pay(id){data.forEach(function(b){if(b.id===id)b.paid=new Date().toISOString().slice(0,10)});wr(KEY,data);render()}
-function undo(id){data.forEach(function(b){if(b.id===id)delete b.paid});wr(KEY,data);render()}
-function del(id){if(confirm("Eliminare questa bolletta?")){data=data.filter(function(b){return b.id!==id});wr(KEY,data);render()}}
+function alLine(b){if(!b.al)return"";var e=b.af||b.al,op=days(b.al)<=0&&days(e)>=0;
+ return '<div class="mut" style="margin-top:6px;'+(op?'color:var(--warn);font-weight:700':'')+'">'+(op?'Finestra autolettura aperta fino al ':'Autolettura dal '+dt(b.al)+' al ')+dt(e)+'</div>'}
+function d8(s){return s.replace(/-/g,"")}
+function nx(s){var d=new Date(s+"T12:00:00");d.setDate(d.getDate()+1);return d.toISOString().slice(0,10).replace(/-/g,"")}
+function ic(s){return String(s).replace(/([,;\\])/g,"\\$1")}
+function ev(uid,title,desc,s,e,al){var l=["BEGIN:VEVENT","UID:"+uid+"@segretaria-di-casa","DTSTAMP:"+new Date().toISOString().replace(/[-:]/g,"").slice(0,15)+"Z","DTSTART;VALUE=DATE:"+d8(s),"DTEND;VALUE=DATE:"+nx(e||s),"SUMMARY:"+title,"DESCRIPTION:"+desc];
+ al.forEach(function(n){l.push("BEGIN:VALARM","ACTION:DISPLAY","DESCRIPTION:"+title,"TRIGGER:"+n,"END:VALARM")});l.push("END:VEVENT");return l.join("\r\n")}
+function evs(b){var o=[ev("b"+b.id,"Scade: "+ic(b.fo+" - "+eur(b.im)),ic(b.ty+" - "+b.fo),b.sc,b.sc,["-P7DT15H","-P1DT15H","-PT15H"])];
+ if(b.al)o.push(ev("a"+b.id,"Autolettura "+ic(b.fo),"Finestra per comunicare la lettura del contatore",b.al,b.af||b.al,["-PT15H"]));return o}
+function dl(l,name){var t="BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Segretaria di casa//IT\r\nCALSCALE:GREGORIAN\r\n"+l.join("\r\n")+"\r\nEND:VCALENDAR\r\n";
+ var a=document.createElement("a");a.href=URL.createObjectURL(new Blob([t],{type:"text/calendar"}));a.download=name;document.body.appendChild(a);a.click();a.remove()}
+function cal(id){data.forEach(function(b){if(b.id===id)dl(evs(b),"scadenza.ics")})}
+function calAll(){var l=[];data.filter(function(b){return !b.paid}).forEach(function(b){l=l.concat(evs(b))});dl(l,"scadenze.ics")}
+function pay(id){data.forEach(function(b){if(b.id===id){b.paid=today();if(b.sid)q({a:"stato",id:b.sid,st:"pagata"})}});wr(KEY,data);render();sync()}
+function undo(id){data.forEach(function(b){if(b.id===id){delete b.paid;if(b.sid)q({a:"stato",id:b.sid,st:"da pagare"})}});wr(KEY,data);render();sync()}
+function del(id){if(confirm("Eliminare questa bolletta?")){data.forEach(function(b){if(b.id===id&&b.sid)q({a:"elimina",id:b.sid})});data=data.filter(function(b){return b.id!==id});wr(KEY,data);render();sync()}}
 function okc(i){var c=cands[i],im=parseFloat($("ci"+i).value),sc=$("cs"+i).value;
  if(!(im>=0)||!sc){alert("Compila importo e scadenza.");return}
- data.push({id:Date.now(),fo:$("cf"+i).value.trim()||c.fo,ty:$("ct"+i).value,im:im,sc:sc});wr(KEY,data);skip(i)}
+ data.push({id:Date.now(),fo:$("cf"+i).value.trim()||c.fo,ty:$("ct"+i).value,im:im,sc:sc,al:$("cl"+i).value,af:$("cg"+i).value});wr(KEY,data);skip(i);sync()}
 function skip(i){seen.push(cands[i].mid);wr(SEEN,seen);cands.splice(i,1);render()}
-$("f").addEventListener("submit",function(e){e.preventDefault();data.push({id:Date.now(),fo:$("fo").value.trim(),ty:$("ty").value,im:parseFloat($("im").value),sc:$("sc").value});wr(KEY,data);this.reset();tab(1)});
+$("f").addEventListener("submit",function(e){e.preventDefault();data.push({id:Date.now(),fo:$("fo").value.trim(),ty:$("ty").value,im:parseFloat($("im").value),sc:$("sc").value,al:$("al").value,af:$("af").value});wr(KEY,data);this.reset();tab(1);sync()});
 $("q").addEventListener("input",render);$("yr").addEventListener("change",render);
 for(var k=1;k<=4;k++)(function(n){$("t"+n).addEventListener("click",function(){tab(n)})})(k);
 $("wipe").addEventListener("click",function(){if(confirm("Cancellare tutti i dati?")){data=[];seen=[];cands=[];wr(KEY,data);wr(SEEN,seen);render()}});
@@ -128,14 +174,17 @@ function hdr(m,n){var h=(m.payload.headers||[]).filter(function(x){return x.name
 function guessType(s){s=s.toLowerCase();
  if(/energia elettrica|\bluce\b/.test(s))return"Luce";if(/\bgas\b/.test(s))return"Gas";if(/tim|vodafone|wind|fastweb|iliad|internet|telefon|fibra/.test(s))return"Telefono / internet";
  if(/acqua|idric/.test(s))return"Acqua";if(/assicur|polizza/.test(s))return"Assicurazione";if(/bollo/.test(s))return"Bollo auto";if(/condomin/.test(s))return"Condominio";return"Altro"}
+function iso(y,mo,d){y=y.length===2?"20"+y:y;return y+"-"+("0"+mo).slice(-2)+"-"+("0"+d).slice(-2)}
 function num(s){return parseFloat(s.replace(/\./g,"").replace(",","."))}
-function parse(txt){var im="",sc="",m;
+function parse(txt){var im="",sc="",al="",af="",m;
  m=/(?:totale|importo|da pagare|ammontare)[^\d€]{0,40}€?\s*(\d{1,3}(?:\.\d{3})*,\d{2})/i.exec(txt)||/€\s*(\d{1,3}(?:\.\d{3})*,\d{2})/.exec(txt)||/(\d{1,3}(?:\.\d{3})*,\d{2})\s*(?:€|euro)/i.exec(txt);
  if(m)im=num(m[1]);
  m=/(?:scadenz\w*|entro il|pagare entro|data limite)[^\d]{0,30}(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{2,4})/i.exec(txt);
  if(m){var y=m[3].length===2?"20"+m[3]:m[3];sc=y+"-"+("0"+m[2]).slice(-2)+"-"+("0"+m[1]).slice(-2)}
  if(!sc){m=/(?:scadenz\w*|entro il|pagare entro)[^\d]{0,30}(\d{1,2})\s+(gennaio|febbraio|marzo|aprile|maggio|giugno|luglio|agosto|settembre|ottobre|novembre|dicembre)\s+(\d{4})/i.exec(txt);if(m){var mi=["gennaio","febbraio","marzo","aprile","maggio","giugno","luglio","agosto","settembre","ottobre","novembre","dicembre"].indexOf(m[2].toLowerCase())+1;sc=m[3]+"-"+("0"+mi).slice(-2)+"-"+("0"+m[1]).slice(-2)}}
- return{im:im,sc:sc}}
+ m=/autolettur\w*[^\d]{0,80}(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{2,4})[^\d]{1,25}(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{2,4})/i.exec(txt);
+ if(m){al=iso(m[3],m[2],m[1]);af=iso(m[6],m[5],m[4])}
+ return{im:im,sc:sc,al:al,af:af}}
 function api(path,tok){return fetch("https://gmail.googleapis.com/gmail/v1/users/me/"+path,{headers:{Authorization:"Bearer "+tok}}).then(function(r){if(!r.ok)throw new Error("Gmail "+r.status);return r.json()})}
 function scan(tok){$("st").textContent="Cerco le mail…";
  api("messages?maxResults=25&q="+encodeURIComponent($("gq").value),tok).then(function(l){
@@ -145,7 +194,7 @@ function scan(tok){$("st").textContent="Cerco le mail…";
    return Promise.all(ms.map(function(m){var o={t:"",h:"",pdf:false,atts:[]};walk(m.payload,o);return pdfText(m,o,tok).then(function(pt){
     var txt=o.t||o.h.replace(/<style[\s\S]*?<\/style>/gi," ").replace(/<[^>]+>/g," ").replace(/&nbsp;/g," ").replace(/\s+/g," ");
     var from=hdr(m,"from"),subj=hdr(m,"subject"),nm=from.replace(/<.*>/,"").replace(/"/g,"").trim()||from,p=parse(pt+" "+txt);
-    cands.push({mid:m.id,from:from,subj:subj,fo:nm,ty:guessType(subj+" "+nm+" "+txt.slice(0,600)),im:p.im,sc:p.sc,pdf:o.pdf,got:!!pt})})})).then(function(){
+    cands.push({mid:m.id,from:from,subj:subj,fo:nm,ty:guessType(subj+" "+nm+" "+txt.slice(0,600)),im:p.im,sc:p.sc,al:p.al,af:p.af,pdf:o.pdf,got:!!pt})})})).then(function(){
    $("st").textContent="Trovate "+ms.length+" mail. Controlla i dati e conferma.";render()})})
  }).catch(function(e){$("st").textContent="Errore: "+e.message+". Controlla ID client e utenti di test."})}
 $("scan").addEventListener("click",function(){var id=$("cid").value.trim();
@@ -153,7 +202,11 @@ $("scan").addEventListener("click",function(){var id=$("cid").value.trim();
  wr(CIDK,id);
  if(!window.google||!google.accounts){$("st").textContent="Libreria Google non caricata: riprova tra un attimo.";return}
  google.accounts.oauth2.initTokenClient({client_id:id,scope:"https://www.googleapis.com/auth/gmail.readonly",callback:function(r){if(r.access_token)scan(r.access_token);else $("st").textContent="Accesso negato."}}).requestAccessToken()});
-data=rd(KEY,[]);seen=rd(SEEN,[]);$("cid").value=rd(CIDK,"");render();
+$("sync").addEventListener("click",function(){var u=$("lk").value.trim();
+ if(!/^https:\/\/script\.google\.com\/macros\/s\/[^?\s]+\/exec\?t=[A-Za-z0-9]+$/.test(u)){setSt("Il link non sembra giusto: copialo intero dalla scheda Collegamento del foglio.");return}
+ wr(LNK,u);$("lk").value="";sync()});
+$("unlink").addEventListener("click",function(){wr(LNK,"");wr(QK,[]);setSt("Non collegato.");render()});
+data=rd(KEY,[]);seen=rd(SEEN,[]);$("cid").value=rd(CIDK,"");setSt(rd(LNK,"")?"Collegato al foglio.":"Non collegato.");render();if(rd(LNK,""))sync();
 </script>
 </body>
 </html>
