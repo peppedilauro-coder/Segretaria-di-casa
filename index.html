@@ -94,17 +94,17 @@ function callJ(p){var u=rd(LNK,"");if(!u)return Promise.reject(new Error("non co
   function fine(){done=true;clearTimeout(tm);try{delete window[cb]}catch(e){window[cb]=undefined}if(sc.parentNode)sc.parentNode.removeChild(sc)}
   var tm=setTimeout(function(){if(!done){fine();rej(new Error("nessuna risposta"))}},25000);
   window[cb]=function(j){if(done)return;fine();if(j&&j.errore)rej(new Error(j.errore));else res(j)};
-  sc.onerror=function(){if(!done){fine();rej(new Error("Foglio non raggiungibile"))}};
+  sc.onerror=function(){if(!done){fine();rej(new Error("file non caricato"))}};
   sc.src=u+(u.indexOf("?")>-1?"&":"?")+p+"&callback="+cb;document.head.appendChild(sc)})}
 function callF(p){var u=rd(LNK,"");if(!u)return Promise.reject(new Error("non collegato"));
  return new Promise(function(res,rej){var id="f"+Date.now().toString(36)+Math.floor(Math.random()*1e6),fr=document.createElement("iframe"),done=false;
   fr.style.cssText="position:absolute;width:0;height:0;border:0;visibility:hidden";fr.setAttribute("aria-hidden","true");
   function fine(){done=true;clearTimeout(tm);window.removeEventListener("message",on);if(fr.parentNode)fr.parentNode.removeChild(fr)}
-  var tm=setTimeout(function(){if(!done){fine();rej(new Error("Foglio non raggiungibile"))}},25000);
+  var tm=setTimeout(function(){if(!done){fine();rej(new Error("nessuna risposta dal frame"))}},25000);
   function on(e){var d=e.data;if(done||!d||d.sdc!==id)return;if(!/^https:\/\/[a-z0-9.-]*google(usercontent)?\.com$/.test(e.origin))return;fine();if(d.data&&d.data.errore)rej(new Error(d.data.errore));else res(d.data)}
   window.addEventListener("message",on);
   fr.src=u+(u.indexOf("?")>-1?"&":"?")+p+"&pm="+id;document.body.appendChild(fr)})}
-function call(p){return callJ(p).catch(function(e){if(e&&e.message==="non collegato")throw e;return callF(p)})}
+function call(p){return callJ(p).catch(function(e1){if(e1&&e1.message==="non collegato")throw e1;return callF(p).catch(function(e2){throw new Error("v3 - script: "+(e1&&e1.message)+"; frame: "+(e2&&e2.message))})})}
 function q(a){var l=rd(QK,[]);l.push(a);wr(QK,l)}
 function flush(){var l=rd(QK,[]);if(!l.length)return Promise.resolve();var a=l[0];
  var p=a.a==="elimina"?"a=elimina&id="+encodeURIComponent(a.id):"a=stato&id="+encodeURIComponent(a.id)+"&st="+encodeURIComponent(a.st);
