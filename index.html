@@ -64,7 +64,7 @@ main{padding:14px 14px 96px}.hide{display:none!important}
 <main>
 <div class="hd"><img src="icon-192.png" alt=""><div><h1>Segretaria di casa</h1><p>La tua casa, in ordine</p></div><div class="sp"></div><button class="help" id="hb" type="button" aria-label="Guida">?</button></div>
 <div class="hello hide" id="hello"></div>
-<div class="tabs" id="subnav"><button id="t1" class="on">Da pagare</button><button id="t2">Archivio</button><button id="t3">Aggiungi</button></div>
+<div class="tabs" id="subnav"><button id="t1" class="on">Da pagare</button><button id="t2">Archivio</button><button id="t3">Aggiungi</button><button id="t4">Risparmia</button></div>
 
 <section id="v1"></section>
 
@@ -73,6 +73,7 @@ main{padding:14px 14px 96px}.hide{display:none!important}
 <button class="go" id="gtour" type="button" style="width:100%;margin-bottom:12px">▶ Avvia il tutorial passo passo</button>
 <div class="card gi"><h3>🏠 Primi passi</h3><p>Dalla scheda Altro collega il foglio Google con il link: da quel momento le bollette in arrivo dalla mail compaiono da sole in “Da pagare”.</p></div>
 <div class="card gi"><h3>🧾 Bollette</h3><p>“Da pagare” mostra le scadenze in ordine. Tocca “Pagata” quando hai pagato: la bolletta passa nell'archivio. Con Aggiungi inserisci una bolletta a mano. Le bollette trovate nella mail le confermi tu prima che entrino in lista.</p></div>
+<div class="card gi"><h3>💡 Risparmia</h3><p>In Bollette › Risparmia vedi cosa paghi oggi per luce e gas e quanto risparmieresti in un anno con altre offerte. Carica il PDF di una bolletta per inserire il contratto, poi aggiungi le offerte che trovi sul Portale Offerte ARERA: l’app calcola il risparmio, IVA inclusa, sulle sole voci che cambiano da un fornitore all’altro.</p></div>
 <div class="card gi"><h3>🛒 Scontrini</h3><p>Tocca “Scansiona scontrino”, fotografalo su un piano scuro. Controlla i 4 angoli verdi (trascinali se servono) e tocca “Leggi”. Poi correggi negozio, data, totale e righe e salva. Se cambi categoria, spunta “Ricorda” e la volta dopo l'app la userà da sola. In alto vedi quanto spendi nel mese e dove.</p></div>
 <div class="card gi"><h3>📦 Dispensa</h3><p>Scansiona il codice a barre: un prodotto nuovo lo aggiungi (nome e pezzi per confezione), uno già in dispensa scala di 1 pezzo. A zero finisce nella lista della spesa; tocca “Preso” quando lo ricompri. Per i pezzi senza codice usa − e + oppure “Aggiungi senza codice”.</p></div>
 <div class="card gi"><h3>🛟 Se qualcosa non va</h3><p>Controlla di essere online e ricarica la pagina. Se il foglio non risponde, in Altro rifai il collegamento con il link. La lettura dello scontrino sbaglia ogni tanto: per questo c'è sempre la schermata di controllo prima di salvare.</p></div>
@@ -163,6 +164,9 @@ main{padding:14px 14px 96px}.hide{display:none!important}
 </div>
 </section>
 
+<section id="v11" class="hide"></section>
+<input type="file" id="rpdf" accept="application/pdf,.pdf" class="hide">
+
 <p class="note">I dati restano nel browser di questo dispositivo; se colleghi il foglio si sincronizzano con il tuo foglio Google privato. L’estrazione è automatica ma può sbagliare: controlla sempre importo e data.</p>
 <button class="b x" id="wipe" style="margin-top:8px">Cancella tutti i miei dati</button>
 <div class="ver">Segretaria di casa · Versione <span id="vn"></span></div>
@@ -217,11 +221,11 @@ function sync(){if(!rd(LNK,"")||busy)return Promise.resolve();busy=true;setSt("S
   var ids={};j.righe.forEach(function(r){ids[r.id]=1});data=data.filter(function(b){return !b.sid||ids[b.sid]});
   var inc=merge(j.righe);wr(KEY,data);setSt("Sincronizzato alle "+hhmm()+(inc?" · "+inc+" nel foglio da completare":""))})
  .catch(function(e){setSt("Foglio non raggiunto ("+e.message+"). Riprovo al prossimo aggiornamento.")}).then(function(){busy=false;render()})}
-function tab(n){var i;for(i=1;i<=10;i++){var e=$("v"+i);if(e)e.classList.toggle("hide",i!==n)}
- for(i=1;i<=3;i++)$("t"+i).classList.toggle("on",i===n);
- $("subnav").classList.toggle("hide",n>3);
- var m=n<=3?1:(n===4||n===10)?4:(n===8||n===9)?3:2;for(i=1;i<=4;i++)$("m"+i).classList.toggle("on",i===m);
- stopScan();render();hello(n);if(n===5)loadSpese();if(n===8)loadDisp();if(n===9)startScan()}
+function tab(n){var i;for(i=1;i<=11;i++){var e=$("v"+i);if(e)e.classList.toggle("hide",i!==n)}
+ for(i=1;i<=3;i++)$("t"+i).classList.toggle("on",i===n);$("t4").classList.toggle("on",n===11);
+ $("subnav").classList.toggle("hide",n>3&&n!==11);
+ var m=(n<=3||n===11)?1:(n===4||n===10)?4:(n===8||n===9)?3:2;for(i=1;i<=4;i++)$("m"+i).classList.toggle("on",i===m);
+ stopScan();render();hello(n);if(n===11)renderRis();if(n===5)loadSpese();if(n===8)loadDisp();if(n===9)startScan()}
 function tag(d){var c=d<=0?"var(--bad)":d<=7?"var(--warn)":"var(--mut)";return '<span class="tag" style="color:'+c+'">'+(d<0?"Scaduta da "+(-d)+" g":d===0?"Scade oggi":"Tra "+d+" g")+'</span>'}
 function render(){
  var open=data.filter(function(b){return !b.paid}).sort(function(a,b){return a.sc<b.sc?-1:1}),h="";
@@ -262,7 +266,7 @@ function okc(i){var c=cands[i],im=parseFloat($("ci"+i).value),sc=$("cs"+i).value
 function skip(i){seen.push(cands[i].mid);wr(SEEN,seen);cands.splice(i,1);render()}
 $("f").addEventListener("submit",function(e){e.preventDefault();data.push({id:Date.now(),fo:$("fo").value.trim(),ty:$("ty").value,im:parseFloat($("im").value),sc:$("sc").value,al:$("al").value,af:$("af").value});wr(KEY,data);this.reset();tab(1);sync()});
 $("q").addEventListener("input",render);$("yr").addEventListener("change",render);
-for(var k=1;k<=3;k++)(function(n){$("t"+n).addEventListener("click",function(){tab(n)})})(k);
+for(var k=1;k<=3;k++)(function(n){$("t"+n).addEventListener("click",function(){tab(n)})})(k);$("t4").addEventListener("click",function(){tab(11)});
 $("m1").addEventListener("click",function(){tab(1)});$("m2").addEventListener("click",function(){tab(5)});$("m3").addEventListener("click",function(){tab(8)});$("m4").addEventListener("click",function(){tab(4)});
 $("wipe").addEventListener("click",function(){if(confirm("Cancellare tutti i dati?")){data=[];seen=[];cands=[];wr(KEY,data);wr(SEEN,seen);render()}});
 $("ty").innerHTML=TYPES.map(function(t){return '<option>'+t+'</option>'}).join("");
@@ -558,14 +562,105 @@ $("sync").addEventListener("click",function(){var u=$("lk").value.trim();
 $("unlink").addEventListener("click",function(){wr(LNK,"");wr(QK,[]);setSt("Non collegato.");render()});
 data=rd(KEY,[]);seen=rd(SEEN,[]);$("cid").value=rd(CIDK,"");setSt(rd(LNK,"")?"Collegato al foglio.":"Non collegato.");render();if(rd(LNK,""))sync();
 
+/* Risparmia: confronto offerte luce e gas */
+var CK="sdc_contratti",OFK="sdc_offerte",PORTALE="https://www.ilportaleofferte.it/portaleOfferte/";
+var CT=rd(CK,{gas:{fo:"Eni Plenitude",off:"Trend Casa Base Gas",pr:"variabile",idx:0.983,p:0.104,qf:11,cons:405,scad:"2025-10-01"},luce:null});
+var OF=rd(OFK,[]),RF=null,RPT="luce";
+var RU={gas:"Smc",luce:"kWh"},RN={gas:"Gas",luce:"Luce"},RI={gas:"🔥",luce:"⚡"},RX={gas:"PSV",luce:"PUN"};
+function n3(x){return Number(x).toLocaleString("it-IT",{maximumFractionDigits:3})}
+function e0(n){return Math.round(n).toLocaleString("it-IT")+" €"}
+function pu(c,idx){return c.pr==="variabile"?(Number(idx)||0)+Number(c.p):Number(c.p)}
+/* Spesa annua delle sole voci del fornitore (prezzo + quota fissa), IVA inclusa.
+   Gas domestico: IVA 10% sui primi 480 Smc, 22% oltre e sulla quota fissa. Luce domestica: IVA 10%. */
+function costo(t,c,cons,idx){var p=pu(c,idx),q=Number(cons)||0,f=(Number(c.qf)||0)*12;
+ if(t==="gas"){var a=Math.min(q,480),b=Math.max(0,q-480);return a*p*1.10+b*p*1.22+f*1.22}
+ return(q*p+f)*1.10}
+function rSave(){wr(CK,CT);wr(OFK,OF)}
+function offDi(t){var c=CT[t];return OF.filter(function(o){return o.t===t}).map(function(o){
+  return{o:o,s:c?costo(t,c,c.cons,c.idx)-costo(t,o,c.cons,c.idx):0}}).sort(function(a,b){return b.s-a.s})}
+function rKv(l,v){return '<div style="background:var(--bg);border-radius:14px;padding:8px 10px"><div class="mut">'+l+'</div><div class="nm">'+v+'</div></div>'}
+function rCard(t){var c=CT[t],h="";
+ if(!c){h+='<div class="card" style="text-align:center"><div class="nm" style="font-size:17px">'+RI[t]+' '+RN[t]+'</div><div class="mut" style="margin-bottom:10px">Manca la bolletta: aggiungila e confronto anche questa.</div><button class="big-btn" style="margin:0" data-r="pdf" data-t="'+t+'">📄 Aggiungi bolletta '+RN[t].toLowerCase()+'</button><button class="b" style="margin-top:8px" data-r="man" data-t="'+t+'">Oppure inserisci i dati a mano</button></div>';return h}
+ var sc=c.scad&&days(c.scad)<0;
+ h+='<div class="card"><div class="row"><div><div class="nm">'+RI[t]+' '+RN[t]+' · '+esc(c.fo||"")+'</div><div class="mut">'+esc(c.off||"")+' · '+(c.pr==="variabile"?"variabile "+RX[t]:"prezzo fisso")+'</div></div>'+(sc?'<span class="tag" style="color:var(--warn);height:fit-content;white-space:nowrap">Condizioni scadute</span>':'')+'</div>';
+ h+='<div class="two" style="margin-top:10px">'+rKv("Prezzo "+RN[t].toLowerCase(),n3(pu(c,c.idx))+" €/"+RU[t])+rKv("Quota fissa",n3(c.qf)+" €/mese")+rKv("Consumo",Math.round(c.cons).toLocaleString("it-IT")+" "+RU[t]+"/anno")+rKv("Parte "+esc((c.fo||"fornitore").split(" ")[0]),e0(costo(t,c,c.cons,c.idx))+"/anno")+'</div>';
+ if(c.pr==="variabile")h+='<div class="mut" style="margin-top:8px">Indice '+RX[t]+' '+n3(c.idx)+' + '+n3(c.p)+' €/'+RU[t]+' di maggiorazione</div>';
+ h+='<div class="acts"><button class="b" data-r="edit" data-t="'+t+'">Modifica dati</button><button class="b" data-r="pdf" data-t="'+t+'">Aggiorna da PDF</button></div></div>';
+ var L=offDi(t);
+ h+='<div class="mut" style="margin:4px 4px 8px">'+(L.length?"Offerte a confronto per il "+RN[t].toLowerCase():"Nessuna offerta "+RN[t].toLowerCase()+" da confrontare")+'</div>';
+ L.forEach(function(x,i){var o=x.o,g=x.s>=0.5,col=g?"var(--ok)":"var(--bad)";
+  h+='<div class="card"'+(i===0&&g?' style="border:2px solid var(--ac)"':'')+'><div class="row"><div><div class="nm">'+esc(o.off||"Offerta")+'</div><div class="mut">'+esc(o.fo||"")+(o.fo?" · ":"")+(o.pr==="variabile"?RX[t]+" + "+n3(o.p)+" €/"+RU[t]:n3(o.p)+" €/"+RU[t]+(o.mesi?" bloccato "+o.mesi+" mesi":" fisso"))+' · '+n3(o.qf)+' €/mese</div></div><div style="text-align:right"><div class="amt" style="color:'+col+';font-size:18px">'+(g?"−"+e0(x.s):"+"+e0(-x.s))+'</div><div class="mut">'+(g?"all'anno":"in più")+'</div></div></div><div class="acts">'+(o.link?'<button class="b" data-r="open" data-i="'+o.id+'">Apri offerta</button>':'')+'<button class="b x" data-r="del" data-i="'+o.id+'">Elimina</button></div></div>'});
+ h+='<div class="two" style="margin-bottom:12px"><button class="b" data-r="add" data-t="'+t+'">+ Offerta '+RN[t].toLowerCase()+'</button><button class="b" data-r="portale">🔎 Portale Offerte</button></div>';
+ return h}
+function rForm(){var f=RF,t=f.t,c=f.v,con=f.k==="c",h='<div class="card g" id="rfbox"><div class="nm">'+(con?"Il tuo contratto "+RN[t].toLowerCase():"Offerta "+RN[t].toLowerCase()+" da confrontare")+'</div>';
+ if(f.msg)h+='<div class="mut">'+esc(f.msg)+'</div>';
+ h+='<label>Fornitore<input id="rf_fo" value="'+esc(c.fo||"")+'"></label><label>Nome offerta<input id="rf_off" value="'+esc(c.off||"")+'"></label>';
+ h+='<label>Tipo di prezzo<select id="rf_pr"><option value="variabile"'+(c.pr==="variabile"?" selected":"")+'>Variabile ('+RX[t]+' + maggiorazione)</option><option value="fisso"'+(c.pr==="fisso"?" selected":"")+'>Fisso</option></select></label>';
+ h+='<label id="rf_pl">'+(c.pr==="fisso"?"Prezzo €/"+RU[t]:"Maggiorazione sul "+RX[t]+" €/"+RU[t])+'<input id="rf_p" inputmode="decimal" value="'+(c.p!=null&&c.p!==""?n3(c.p):"")+'"></label>';
+ h+='<label>Quota fissa del fornitore (€/mese)<input id="rf_qf" inputmode="decimal" value="'+(c.qf!=null&&c.qf!==""?n3(c.qf):"")+'"></label>';
+ if(con){h+='<label>Consumo annuo ('+RU[t]+')<input id="rf_cons" inputmode="numeric" value="'+(c.cons||"")+'"></label>';
+  h+='<label>Indice '+RX[t]+' usato per i conti (€/'+RU[t]+')<input id="rf_idx" inputmode="decimal" value="'+(c.idx?n3(c.idx):"")+'"></label>';
+  h+='<label>Scadenza condizioni economiche (facoltativa)<input id="rf_scad" type="date" value="'+(c.scad||"")+'"></label>'}
+ else h+='<label>Prezzo bloccato per (mesi, facoltativo)<input id="rf_mesi" inputmode="numeric" value="'+(c.mesi||"")+'"></label><label>Link dell’offerta (facoltativo)<input id="rf_link" autocapitalize="off" value="'+esc(c.link||"")+'"></label>';
+ h+='<div class="mut" id="rf_err" style="color:var(--bad)"></div><div class="two"><button class="b" data-r="fx">Annulla</button><button class="go" data-r="fs">Salva</button></div></div>';return h}
+function renderRis(){var v=$("v11");if(!v)return;var best=0,bt="",h="";
+ ["gas","luce"].forEach(function(t){var L=offDi(t);if(L.length&&L[0].s>best){best=L[0].s;bt=t}});
+ h+='<div class="hello">'+(best>=1?'<b>Puoi risparmiare fino a '+e0(best)+' l’anno 💡</b><div>Sul '+RN[bt].toLowerCase()+', cambiando offerta.'+(!CT.luce?' Per la luce aggiungi una bolletta.':'')+'</div>':'<b>Confronta i tuoi contratti 💡</b><div>Aggiungi le offerte che trovi sul Portale Offerte ARERA: il risparmio lo calcolo io.</div>')+'</div>';
+ if(RF)h+=rForm();
+ h+=rCard("gas")+rCard("luce");
+ h+='<div class="mut" style="margin:0 4px 10px">Il risparmio conta solo prezzo e quota fissa del fornitore, IVA inclusa: rete, oneri e accise sono uguali per tutti. Per le offerte variabili uso lo stesso indice del tuo contratto.</div>';
+ v.innerHTML=h;
+ if(RF){var s=$("rf_pr");s.addEventListener("change",function(){$("rf_pl").firstChild.textContent=s.value==="fisso"?"Prezzo €/"+RU[RF.t]:"Maggiorazione sul "+RX[RF.t]+" €/"+RU[RF.t]})}}
+function rNum(id){var e=$(id);if(!e)return NaN;var x=e.value.trim();if(!x)return NaN;return parseFloat(x.replace(/\s/g,"").replace(/\.(?=\d{3}(\D|$))/g,"").replace(",","."))}
+function rSalva(){var f=RF,t=f.t,o={fo:$("rf_fo").value.trim(),off:$("rf_off").value.trim(),pr:$("rf_pr").value,p:rNum("rf_p"),qf:rNum("rf_qf")},err="";
+ if(!(o.p>=0))err="Inserisci il prezzo (o la maggiorazione).";else if(!(o.qf>=0))err="Inserisci la quota fissa (0 se non c’è).";
+ if(f.k==="c"){o.cons=rNum("rf_cons");o.idx=rNum("rf_idx");o.scad=$("rf_scad").value;if(!err&&!(o.cons>0))err="Inserisci il consumo annuo.";if(!err&&o.pr==="variabile"&&!(o.idx>0))err="Inserisci l’indice "+RX[t]+" (lo trovi in bolletta).";if(!(o.idx>0))o.idx=CT[t]&&CT[t].idx||0}
+ else{o.mesi=parseInt($("rf_mesi").value,10)||"";o.link=$("rf_link").value.trim();if(o.link&&!/^https?:\/\//i.test(o.link))o.link="https://"+o.link;if(!err&&!CT[t])err="Prima inserisci il tuo contratto "+RN[t].toLowerCase()+"."}
+ if(err){$("rf_err").textContent=err;return}
+ if(f.k==="c")CT[t]=o;else{o.t=t;o.id=f.id||Date.now();OF=OF.filter(function(x){return x.id!==o.id});OF.push(o)}
+ rSave();RF=null;renderRis();window.scrollTo(0,0)}
+function rApri(k,t,v,msg){RF={k:k,t:t,v:v||{pr:"variabile",idx:CT[t]&&CT[t].idx},msg:msg};renderRis();window.scrollTo(0,0)}
+function pdfTutto(buf){pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+ return pdfjsLib.getDocument({data:buf}).promise.then(function(d){var ps=[];for(var i=1;i<=d.numPages;i++)ps.push(d.getPage(i).then(function(p){return p.getTextContent()}).then(function(tc){return tc.items.map(function(x){return x.str}).join(" ")}));return Promise.all(ps)}).then(function(a){return a.join("\n").replace(/[ \t]+/g," ")})}
+/* Lettura dei dati del contratto da una bolletta: funziona sui formati più comuni, il resto lo correggi a mano */
+function leggiContratto(x,t){var o={pr:/variabil|indicizzat|PUN|PSV|Index/i.test(x)?"variabile":"fisso"},m,u=t==="gas"?"S?m[c3³]":"kWh";
+ var FO=["Eni Plenitude","Plenitude","Servizio Elettrico Nazionale","Enel Energia","Edison","A2A","Hera","Iren","Sorgenia","Acea","Engie","Illumia","Octopus","Iberdrola","Wekiwi","NeN","Pulsee","Dolomiti Energia","Alperia","E.ON","Estra","Agsm","Tate","Duferco","Axpo","Green Network","Optima","Fastweb","Iliad"];
+ for(var i=0;i<FO.length;i++)if(x.indexOf(FO[i])>-1){o.fo=FO[i]==="Plenitude"?"Eni Plenitude":FO[i];break}
+ if(m=x.match(/Nome offerta:?\s*([^\n]{3,60}?)\s+(Codice|Tipologia|$)/i))o.off=m[1].trim();else if(m=x.match(/Offerta contrattuale attiva\s+([^\n]{3,50}?)\s+Mercato/i))o.off=m[1].trim();
+ if(m=x.match(new RegExp("(?:in un anno hai consumato|consumo annuo)[^\\d]{0,80}?([\\d.]+(?:,\\d+)?)\\s*"+u,"i")))o.cons=num(m[1]);
+ if(m=x.match(/(?:parte fissa|quota fissa|commercializzazione)[^\n]{0,80}?€\s*\/\s*(?:pdr|pod|cliente)?\s*\/?\s*mese\s+([\d]+,\d+)/i))o.qf=num(m[1]);
+ if(o.qf&&(m=x.match(/Sconto[^\n]{0,60}?€\s*\/\s*(?:pdr|pod|cliente)?\s*\/?\s*mese\s+-\s*([\d]+,\d+)/i)))o.qf=Math.round((o.qf-num(m[1]))*100)/100;
+ if(o.pr==="variabile"){var RSP="(?:spread|contributo al consumo|maggiorazione)",IX="(?:Gas Index|Corrispettivo (?:PSV|PUN)|Indice (?:PSV|PUN)|PUN Index)",UM="\\s*€\\s*\\/\\s*(?:S?mc|kWh)\\s+(0,\\d{3,})";
+  if(m=x.match(new RegExp(RSP+UM,"i"))||x.match(new RegExp(RSP+"[^\\n]{0,60}?(0,\\d{3,})","i")))o.p=num(m[1]);
+  if(m=x.match(new RegExp(IX+UM,"i"))||x.match(new RegExp(IX+"[^\\n]{0,40}?(0,\\d{3,})","i")))o.idx=num(m[1])}
+ else if(m=x.match(new RegExp("(?:prezzo (?:della )?(?:materia|energia|gas)|corrispettivo (?:energia|gas))[^\\n]{0,60}?(0,\\d{3,})\\s*€?\\s*\\/?\\s*"+(t==="gas"?"S?mc":"kWh"),"i")))o.p=num(m[1]);
+ if(m=x.match(/condizioni economiche:?\s*dal\s+\d\d\/\d\d\/\d{4}\s+al\s+(\d\d)\/(\d\d)\/(\d{4})/i)||x.match(/Scadenza condizioni economiche:?\s*(\d\d)\/(\d\d)\/(\d{4})/i))o.scad=m[3]+"-"+m[2]+"-"+m[1];
+ return o}
+$("rpdf").addEventListener("change",function(){var f=this.files[0],t=RPT;this.value="";if(!f)return;
+ var v=$("v11");v.insertAdjacentHTML("afterbegin",'<div class="card mut" id="rload">Leggo la bolletta…</div>');window.scrollTo(0,0);
+ f.arrayBuffer().then(pdfTutto).then(function(x){var o=leggiContratto(x,t),k=["fo","off","p","qf","cons"].filter(function(z){return o[z]==null||o[z]!==o[z]}).length;
+  if(o.idx==null&&CT[t])o.idx=CT[t].idx;
+  rApri("c",t,o,k?"Ho letto quello che ho trovato: controlla e completa i campi vuoti prima di salvare.":"Controlla i dati letti dalla bolletta e salva.")})
+ .catch(function(e){rApri("c",t,CT[t]||{pr:"variabile"},"Non riesco a leggere questo PDF ("+e.message+"): inserisci i dati a mano.")})});
+$("v11").addEventListener("click",function(e){var b=e.target.closest("[data-r]");if(!b)return;var r=b.dataset.r,t=b.dataset.t,id=Number(b.dataset.i);
+ if(r==="pdf"){RPT=t;$("rpdf").click()}
+ else if(r==="man")rApri("c",t,{pr:"variabile"});
+ else if(r==="edit")rApri("c",t,JSON.parse(JSON.stringify(CT[t])));
+ else if(r==="add")rApri("o",t,null);
+ else if(r==="fx"){RF=null;renderRis()}
+ else if(r==="fs")rSalva();
+ else if(r==="portale")window.open(PORTALE,"_blank");
+ else if(r==="open")OF.forEach(function(o){if(o.id===id&&o.link)window.open(o.link,"_blank")});
+ else if(r==="del"&&confirm("Eliminare questa offerta dal confronto?")){OF=OF.filter(function(o){return o.id!==id});rSave();renderRis()}});
+
 /* Versione, guida, tutorial */
-var APP_V="1.4.1",APP_D="16 dic 2026";$("vn").textContent=APP_V+" · "+APP_D;
+var APP_V="1.5.0",APP_D="17 dic 2026";$("vn").textContent=APP_V+" · "+APP_D;
 function hello(n){var e=$("hello");if(!e)return;if(n!==1){e.classList.add("hide");return}
  var t=new Date();t.setHours(12,0,0,0);var urg=0,sc=0;(data||[]).forEach(function(b){if(b.paid||!b.sc)return;var d=Math.round((new Date(b.sc+"T12:00:00")-t)/864e5);if(d<=7){urg++;if(d<0)sc++}});
  e.innerHTML="<b>Ciao Giuseppe! 👋</b><div>"+(urg?"Hai "+urg+(urg===1?" bolletta":" bollette")+" in scadenza questa settimana"+(sc?" ("+sc+" già scadut"+(sc===1?"a":"e")+")":"")+".":"Nessuna bolletta in scadenza questa settimana. 🎉")+"</div>";e.classList.remove("hide")}
 $("hb").addEventListener("click",function(){tab(10);window.scrollTo(0,0)});
 $("gclose").addEventListener("click",function(){tab(1)});
-var TST=[["Benvenuto! 👋","Ti mostro in un minuto come funziona la tua Segretaria di casa.",1],["Bollette 🧾","Qui vedi cosa scade. Tocca “Pagata” e finisce nell'archivio. Con Aggiungi inserisci una bolletta a mano.",1],["Scontrini 🛒","Fotografa lo scontrino: l'app legge negozio e totale e ti dice dove spendi di più.",5],["Dispensa 📦","Scansiona il codice a barre di un prodotto: lo aggiungi, oppure lo scarichi quando lo apri. A zero va nella lista della spesa.",8],["Il punto interrogativo ❓","Il tasto giallo in alto apre la guida. Da lì rifai questo tutorial quando vuoi. Buon lavoro!",1]],TI=0;
+var TST=[["Benvenuto! 👋","Ti mostro in un minuto come funziona la tua Segretaria di casa.",1],["Bollette 🧾","Qui vedi cosa scade. Tocca “Pagata” e finisce nell'archivio. Con Aggiungi inserisci una bolletta a mano.",1],["Scontrini 🛒","Fotografa lo scontrino: l'app legge negozio e totale e ti dice dove spendi di più.",5],["Dispensa 📦","Scansiona il codice a barre di un prodotto: lo aggiungi, oppure lo scarichi quando lo apri. A zero va nella lista della spesa.",8],["Risparmia 💡","In Bollette › Risparmia confronti i tuoi contratti di luce e gas con altre offerte e vedi quanto risparmi in un anno.",11],["Il punto interrogativo ❓","Il tasto giallo in alto apre la guida. Da lì rifai questo tutorial quando vuoi. Buon lavoro!",1]],TI=0;
 function tour(i){TI=i;if(i>=TST.length){$("ov").classList.add("hide");try{localStorage.setItem("sdc_tour","1")}catch(e){}tab(1);return}
  $("ov").classList.remove("hide");$("ot").textContent=TST[i][0];$("ox").textContent=TST[i][1];$("od").innerHTML=TST.map(function(_,k){return"<i"+(k===i?' class="on"':"")+"></i>"}).join("");$("onx").textContent=i===TST.length-1?"Fine":"Avanti";tab(TST[i][2]);window.scrollTo(0,0)}
 $("onx").addEventListener("click",function(){tour(TI+1)});$("oskip").addEventListener("click",function(){tour(TST.length)});$("gtour").addEventListener("click",function(){tour(0)});
