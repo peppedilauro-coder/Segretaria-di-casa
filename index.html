@@ -105,7 +105,7 @@ main{padding:14px 14px 96px}.hide{display:none!important}
 <button class="b" id="unlink" style="display:none">Scollega dal foglio</button>
 <div class="mut" id="ss">Non collegato.</div>
 </div>
-<div class="card g">
+<div class="card g hide" aria-hidden="true">
 <label>ID client Google<input id="cid" placeholder="xxxx.apps.googleusercontent.com"></label>
 <label>Ricerca in Gmail<input id="gq" value="newer_than:60d (bolletta OR fattura OR scadenza OR addebito)"></label>
 <button class="go" id="scan">Collega Gmail e cerca bollette</button>
@@ -225,7 +225,7 @@ function tab(n){var i;for(i=1;i<=10;i++){var e=$("v"+i);if(e)e.classList.toggle(
 function tag(d){var c=d<=0?"var(--bad)":d<=7?"var(--warn)":"var(--mut)";return '<span class="tag" style="color:'+c+'">'+(d<0?"Scaduta da "+(-d)+" g":d===0?"Scade oggi":"Tra "+d+" g")+'</span>'}
 function render(){
  var open=data.filter(function(b){return !b.paid}).sort(function(a,b){return a.sc<b.sc?-1:1}),h="";
- if(!open.length)h='<div class="empty">Nessuna scadenza. Aggiungi una bolletta o cercale in Gmail.</div>';
+ if(!open.length)h='<div class="empty">Nessuna scadenza. Le bollette in arrivo dalla mail compaiono da sole; puoi anche aggiungerne una a mano.</div>';
  open.forEach(function(b){h+='<div class="card"><div class="row"><div><div class="nm">'+esc(b.fo)+'</div><div class="mut">'+esc(b.ty)+' · scade il '+dt(b.sc)+'</div></div><div style="text-align:right"><div class="amt">'+eur(b.im)+'</div>'+tag(days(b.sc))+'</div></div>'+alLine(b)+'<div class="acts"><button class="b p" onclick="pay('+b.id+')">Segna come pagata</button><button class="b" onclick="cal('+b.id+')">Calendario</button><button class="b x" onclick="del('+b.id+')">Elimina</button></div></div>'});
  $("v1").innerHTML=(rd(LNK,"")?'<div class="row" style="align-items:center;margin-bottom:10px"><span class="mut">'+esc(stMsg)+'</span><button class="b" onclick="sync()">↻ Aggiorna</button></div>':"")+(open.length?'<button class="go" style="width:100%;margin-bottom:12px" onclick="calAll()">Aggiungi tutte al calendario</button>':"")+h;
  var paid=data.filter(function(b){return b.paid}),ys={};paid.forEach(function(b){ys[b.paid.slice(0,4)]=1});
@@ -559,7 +559,7 @@ $("unlink").addEventListener("click",function(){wr(LNK,"");wr(QK,[]);setSt("Non 
 data=rd(KEY,[]);seen=rd(SEEN,[]);$("cid").value=rd(CIDK,"");setSt(rd(LNK,"")?"Collegato al foglio.":"Non collegato.");render();if(rd(LNK,""))sync();
 
 /* Versione, guida, tutorial */
-var APP_V="1.4",APP_D="16 dic 2026";$("vn").textContent=APP_V+" · "+APP_D;
+var APP_V="1.4.1",APP_D="16 dic 2026";$("vn").textContent=APP_V+" · "+APP_D;
 function hello(n){var e=$("hello");if(!e)return;if(n!==1){e.classList.add("hide");return}
  var t=new Date();t.setHours(12,0,0,0);var urg=0,sc=0;(data||[]).forEach(function(b){if(b.paid||!b.sc)return;var d=Math.round((new Date(b.sc+"T12:00:00")-t)/864e5);if(d<=7){urg++;if(d<0)sc++}});
  e.innerHTML="<b>Ciao Giuseppe! 👋</b><div>"+(urg?"Hai "+urg+(urg===1?" bolletta":" bollette")+" in scadenza questa settimana"+(sc?" ("+sc+" già scadut"+(sc===1?"a":"e")+")":"")+".":"Nessuna bolletta in scadenza questa settimana. 🎉")+"</div>";e.classList.remove("hide")}
