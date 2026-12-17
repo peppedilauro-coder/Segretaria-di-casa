@@ -566,6 +566,31 @@ data=rd(KEY,[]);seen=rd(SEEN,[]);$("cid").value=rd(CIDK,"");setSt(rd(LNK,"")?"Co
 var CK="sdc_contratti",OFK="sdc_offerte",PORTALE="https://www.ilportaleofferte.it/portaleOfferte/";
 var CT=rd(CK,{gas:{fo:"Eni Plenitude",off:"Trend Casa Base Gas",pr:"variabile",idx:0.983,p:0.104,qf:11,cons:405,scad:"2025-10-01"},luce:null});
 var OF=rd(OFK,[]),RF=null,RPT="luce";
+var ARK="sdc_offarera",AR={r:null,busy:false,err:"",k:""};
+/* Le offerte gas arrivano da offerte-gas.json, aggiornato ogni mattina da GitHub con i dati aperti ARERA */
+function arCosto(o,c){return costo("gas",{pr:o.f?"fisso":"variabile",p:o.p,qf:o.q/12},c.cons,c.idx)}
+function arTop(L,c,n){return L.map(function(o){return{n:o.n,v:o.v,u:o.u,f:o.f,p:o.p,q:o.q,d:o.d,k:Math.round(arCosto(o,c))}}).sort(function(x,y){return x.k-y.k}).slice(0,n)}
+function arKey(){var c=CT.gas;return c?c.cons+"|"+c.idx:""}
+function arCarica(force){var c=CT.gas;if(!c)return;var k=arKey(),st=rd(ARK,null);
+ if(!force&&st&&st.k===k&&Date.now()-st.t<6*36e5){AR.r=st.r;AR.k=k;return}
+ if(AR.busy||(!force&&AR.err&&AR.k===k))return;AR.busy=true;AR.err="";AR.k=k;
+ fetch("offerte-gas.json?d="+today()+(force?"&f="+Date.now():""),{cache:"no-store"}).then(function(r){if(!r.ok)throw new Error(r.status===404?"elenco non ancora pronto":"errore "+r.status);return r.json()})
+ .then(function(d){if(!d||!d.lista||!d.lista.length)throw new Error("elenco vuoto");
+  var r={data:d.data,totale:d.lista.length,migliori:arTop(d.lista,c,8),variabili:arTop(d.lista.filter(function(o){return!o.f}),c,3)};wr(ARK,{k:k,t:Date.now(),r:r});AR.r=r})
+ .catch(function(e){AR.err=e.message}).then(function(){AR.busy=false;if(!$("v11").classList.contains("hide"))renderRis()})}
+function arLista(){var r=AR.r;if(!r||!r.migliori)return[];var L=r.migliori.slice(0,3),v=(r.variabili||[])[0];
+ if(v&&!L.some(function(o){return o.n===v.n&&o.v===v.v}))L.push(v);return L}
+function arBest(){var c=CT.gas;if(!c)return 0;var L=arLista();return L.length?costo("gas",c,c.cons,c.idx)-L[0].k:0}
+function arHtml(){var c=CT.gas,h="";if(!c)return"";
+ if(AR.busy&&!AR.r)return'<div class="card mut">🔎 Cerco le offerte migliori sul Portale Offerte ARERA… un attimo.</div>';
+ if(!AR.r)return AR.err?'<div class="card"><div class="mut">Non riesco a leggere le offerte ARERA: '+esc(AR.err)+'</div><div class="acts"><button class="b" data-r="arr">↻ Riprova</button></div></div>':"";
+ var cur=costo("gas",c,c.cons,c.idx),L=arLista();
+ h+='<div class="row" style="align-items:center;margin:4px 4px 8px"><span class="mut">Le migliori di oggi · Portale Offerte ARERA ('+esc(AR.r.data)+', '+AR.r.totale+' offerte in zona)</span><button class="b" style="padding:5px 9px" data-r="arr" aria-label="Aggiorna">↻</button></div>';
+ L.forEach(function(o,i){var sv=cur-o.k,g=sv>=0.5,col=g?"var(--ok)":"var(--bad)";
+  h+='<div class="card"'+(i===0&&g?' style="border:2px solid var(--ac)"':'')+'><div class="row"><div><div class="nm">'+esc(o.n)+'</div><div class="mut">'+esc(o.v)+' · '+(o.f?n3(o.p)+' €/Smc fisso'+(o.d?' per '+o.d+' mesi':''):'PSV + '+n3(o.p)+' €/Smc')+' · '+n3(Math.round(o.q/12*100)/100)+' €/mese</div></div><div style="text-align:right"><div class="amt" style="color:'+col+';font-size:18px">'+(g?"−"+e0(sv):"+"+e0(-sv))+'</div><div class="mut">'+(g?"all'anno":"in più")+'</div></div></div>'+(o.u?'<div class="acts"><button class="b" data-r="aro" data-i="'+i+'">Apri offerta</button></div>':'')+'</div>'});
+ h+='<div class="mut" style="margin:-2px 4px 12px">Sconti e bonus di benvenuto non sono conteggiati. Prima di firmare controlla le condizioni sul sito del fornitore.</div>';
+ return h}
+
 var RU={gas:"Smc",luce:"kWh"},RN={gas:"Gas",luce:"Luce"},RI={gas:"🔥",luce:"⚡"},RX={gas:"PSV",luce:"PUN"};
 function n3(x){return Number(x).toLocaleString("it-IT",{maximumFractionDigits:3})}
 function e0(n){return Math.round(n).toLocaleString("it-IT")+" €"}
@@ -586,8 +611,9 @@ function rCard(t){var c=CT[t],h="";
  h+='<div class="two" style="margin-top:10px">'+rKv("Prezzo "+RN[t].toLowerCase(),n3(pu(c,c.idx))+" €/"+RU[t])+rKv("Quota fissa",n3(c.qf)+" €/mese")+rKv("Consumo",Math.round(c.cons).toLocaleString("it-IT")+" "+RU[t]+"/anno")+rKv("Parte "+esc((c.fo||"fornitore").split(" ")[0]),e0(costo(t,c,c.cons,c.idx))+"/anno")+'</div>';
  if(c.pr==="variabile")h+='<div class="mut" style="margin-top:8px">Indice '+RX[t]+' '+n3(c.idx)+' + '+n3(c.p)+' €/'+RU[t]+' di maggiorazione</div>';
  h+='<div class="acts"><button class="b" data-r="edit" data-t="'+t+'">Modifica dati</button><button class="b" data-r="pdf" data-t="'+t+'">Aggiorna da PDF</button></div></div>';
+ if(t==="gas")h+=arHtml();
  var L=offDi(t);
- h+='<div class="mut" style="margin:4px 4px 8px">'+(L.length?"Offerte a confronto per il "+RN[t].toLowerCase():"Nessuna offerta "+RN[t].toLowerCase()+" da confrontare")+'</div>';
+ h+='<div class="mut" style="margin:4px 4px 8px">'+(L.length?"Offerte che hai aggiunto tu":t==="gas"&&AR.r?"Hai trovato un'offerta altrove? Aggiungila e la confronto":"Nessuna offerta "+RN[t].toLowerCase()+" da confrontare")+'</div>';
  L.forEach(function(x,i){var o=x.o,g=x.s>=0.5,col=g?"var(--ok)":"var(--bad)";
   h+='<div class="card"'+(i===0&&g?' style="border:2px solid var(--ac)"':'')+'><div class="row"><div><div class="nm">'+esc(o.off||"Offerta")+'</div><div class="mut">'+esc(o.fo||"")+(o.fo?" · ":"")+(o.pr==="variabile"?RX[t]+" + "+n3(o.p)+" €/"+RU[t]:n3(o.p)+" €/"+RU[t]+(o.mesi?" bloccato "+o.mesi+" mesi":" fisso"))+' · '+n3(o.qf)+' €/mese</div></div><div style="text-align:right"><div class="amt" style="color:'+col+';font-size:18px">'+(g?"−"+e0(x.s):"+"+e0(-x.s))+'</div><div class="mut">'+(g?"all'anno":"in più")+'</div></div></div><div class="acts">'+(o.link?'<button class="b" data-r="open" data-i="'+o.id+'">Apri offerta</button>':'')+'<button class="b x" data-r="del" data-i="'+o.id+'">Elimina</button></div></div>'});
  h+='<div class="two" style="margin-bottom:12px"><button class="b" data-r="add" data-t="'+t+'">+ Offerta '+RN[t].toLowerCase()+'</button><button class="b" data-r="portale">🔎 Portale Offerte</button></div>';
@@ -604,7 +630,7 @@ function rForm(){var f=RF,t=f.t,c=f.v,con=f.k==="c",h='<div class="card g" id="r
  else h+='<label>Prezzo bloccato per (mesi, facoltativo)<input id="rf_mesi" inputmode="numeric" value="'+(c.mesi||"")+'"></label><label>Link dell’offerta (facoltativo)<input id="rf_link" autocapitalize="off" value="'+esc(c.link||"")+'"></label>';
  h+='<div class="mut" id="rf_err" style="color:var(--bad)"></div><div class="two"><button class="b" data-r="fx">Annulla</button><button class="go" data-r="fs">Salva</button></div></div>';return h}
 function renderRis(){var v=$("v11");if(!v)return;var best=0,bt="",h="";
- ["gas","luce"].forEach(function(t){var L=offDi(t);if(L.length&&L[0].s>best){best=L[0].s;bt=t}});
+ arCarica(false);["gas","luce"].forEach(function(t){var L=offDi(t);if(L.length&&L[0].s>best){best=L[0].s;bt=t}});var ab=arBest();if(ab>best){best=ab;bt="gas"}
  h+='<div class="hello">'+(best>=1?'<b>Puoi risparmiare fino a '+e0(best)+' l’anno 💡</b><div>Sul '+RN[bt].toLowerCase()+', cambiando offerta.'+(!CT.luce?' Per la luce aggiungi una bolletta.':'')+'</div>':'<b>Confronta i tuoi contratti 💡</b><div>Aggiungi le offerte che trovi sul Portale Offerte ARERA: il risparmio lo calcolo io.</div>')+'</div>';
  if(RF)h+=rForm();
  h+=rCard("gas")+rCard("luce");
@@ -650,11 +676,13 @@ $("v11").addEventListener("click",function(e){var b=e.target.closest("[data-r]")
  else if(r==="fx"){RF=null;renderRis()}
  else if(r==="fs")rSalva();
  else if(r==="portale")window.open(PORTALE,"_blank");
+ else if(r==="arr"){arCarica(true);renderRis()}
+ else if(r==="aro"){var o=arLista()[id];if(o&&/^https?:\/\//i.test(o.u))window.open(o.u,"_blank")}
  else if(r==="open")OF.forEach(function(o){if(o.id===id&&o.link)window.open(o.link,"_blank")});
  else if(r==="del"&&confirm("Eliminare questa offerta dal confronto?")){OF=OF.filter(function(o){return o.id!==id});rSave();renderRis()}});
 
 /* Versione, guida, tutorial */
-var APP_V="1.5.0",APP_D="17 dic 2026";$("vn").textContent=APP_V+" · "+APP_D;
+var APP_V="1.6.0",APP_D="17 dic 2026";$("vn").textContent=APP_V+" · "+APP_D;
 function hello(n){var e=$("hello");if(!e)return;if(n!==1){e.classList.add("hide");return}
  var t=new Date();t.setHours(12,0,0,0);var urg=0,sc=0;(data||[]).forEach(function(b){if(b.paid||!b.sc)return;var d=Math.round((new Date(b.sc+"T12:00:00")-t)/864e5);if(d<=7){urg++;if(d<0)sc++}});
  e.innerHTML="<b>Ciao Giuseppe! 👋</b><div>"+(urg?"Hai "+urg+(urg===1?" bolletta":" bollette")+" in scadenza questa settimana"+(sc?" ("+sc+" già scadut"+(sc===1?"a":"e")+")":"")+".":"Nessuna bolletta in scadenza questa settimana. 🎉")+"</div>";e.classList.remove("hide")}
