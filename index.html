@@ -73,6 +73,7 @@ main{padding:14px 14px 96px}.hide{display:none!important}
 <button class="go" id="gtour" type="button" style="width:100%;margin-bottom:12px">▶ Avvia il tutorial passo passo</button>
 <div class="card gi"><h3>🏠 Primi passi</h3><p>Dalla scheda Altro collega il foglio Google con il link: da quel momento le bollette in arrivo dalla mail compaiono da sole in “Da pagare”.</p></div>
 <div class="card gi"><h3>🧾 Bollette</h3><p>“Da pagare” mostra le scadenze in ordine. Tocca “Pagata” quando hai pagato: la bolletta passa nell'archivio. Con Aggiungi inserisci una bolletta a mano. Le bollette trovate nella mail le confermi tu prima che entrino in lista.</p></div>
+<div class="card gi"><h3>💳 Paga</h3><p>Sulle bollette non domiciliate trovi il tasto “Paga”: copia il codice avviso pagoPA, l’importo o l’IBAN e ti porta su pagoPA o al sito del fornitore; nell’app Intesa Sanpaolo incolli e confermi tu. Con “Dati di pagamento” indichi se una bolletta è con addebito automatico (allora non serve fare niente) e inserisci codice avviso o IBAN, anche per tutte le bollette dello stesso fornitore. Alla fine tocca “Fatto, l’ho pagata”.</p></div>
 <div class="card gi"><h3>💡 Risparmia</h3><p>In Bollette › Risparmia vedi cosa paghi oggi per luce e gas e quanto risparmieresti in un anno con altre offerte. Carica il PDF di una bolletta per inserire il contratto, poi aggiungi le offerte che trovi sul Portale Offerte ARERA: l’app calcola il risparmio, IVA inclusa, sulle sole voci che cambiano da un fornitore all’altro.</p></div>
 <div class="card gi"><h3>🛒 Scontrini</h3><p>Tocca “Scansiona scontrino”, fotografalo su un piano scuro. Controlla i 4 angoli verdi (trascinali se servono) e tocca “Leggi”. Poi correggi negozio, data, totale e righe e salva. Se cambi categoria, spunta “Ricorda” e la volta dopo l'app la userà da sola. In alto vedi quanto spendi nel mese e dove.</p></div>
 <div class="card gi"><h3>🛒 Spesa</h3><p>Ogni scontrino salvato insegna all’app cosa compri, ogni quanto e a che prezzo. In “Probabilmente ti serve” trovi quello che dovrebbe essere finito: “Preso ✓” lo toglie, “Ce l’ho” le dice che ne hai ancora. Le sigle strane degli scontrini le sistemi una volta sola; tocca un prodotto per rinominarlo, unirlo a un altro o toglierlo. Sotto vedi il prezzo più basso trovato e in quale negozio.</p></div>
@@ -173,6 +174,7 @@ main{padding:14px 14px 96px}.hide{display:none!important}
 <div class="ver">Segretaria di casa · Versione <span id="vn"></span></div>
 </main>
 <div class="nav"><div><button id="m1" class="on"><i>🧾</i>Bollette</button><button id="m2"><i>📷</i>Scontrini</button><button id="m3"><i>🛒</i>Spesa</button><button id="m4"><i>⚙️</i>Altro</button></div></div>
+<div class="ov hide" id="pgov" onclick="if(event.target===this)pgChiudi()"><div class="tt" id="pgbox"></div></div>
 <div class="ov hide" id="ov"><div class="tt"><h3 id="ot"></h3><div id="ox"></div><div class="dots" id="od"></div><div class="two"><button class="b" id="oskip" type="button">Salta</button><button class="go" id="onx" type="button">Avanti</button></div></div></div>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
@@ -231,7 +233,7 @@ function tag(d){var c=d<=0?"var(--bad)":d<=7?"var(--warn)":"var(--mut)";return '
 function render(){
  var open=data.filter(function(b){return !b.paid}).sort(function(a,b){return a.sc<b.sc?-1:1}),h="";
  if(!open.length)h='<div class="empty">Nessuna scadenza. Le bollette in arrivo dalla mail compaiono da sole; puoi anche aggiungerne una a mano.</div>';
- open.forEach(function(b){h+='<div class="card"><div class="row"><div><div class="nm">'+esc(b.fo)+'</div><div class="mut">'+esc(b.ty)+' · scade il '+dt(b.sc)+'</div></div><div style="text-align:right"><div class="amt">'+eur(b.im)+'</div>'+tag(days(b.sc))+'</div></div>'+alLine(b)+'<div class="acts"><button class="b p" onclick="pay('+b.id+')">Segna come pagata</button><button class="b" onclick="cal('+b.id+')">Calendario</button><button class="b x" onclick="del('+b.id+')">Elimina</button></div></div>'});
+ open.forEach(function(b){h+='<div class="card"><div class="row"><div><div class="nm">'+esc(b.fo)+'</div><div class="mut">'+esc(b.ty)+' · scade il '+dt(b.sc)+'</div></div><div style="text-align:right"><div class="amt">'+eur(b.im)+'</div>'+tag(days(b.sc))+'</div></div>'+alLine(b)+pgLinea(b)+'<div class="acts"><button class="b'+(pgInfo(b).dom?' p':'')+'" onclick="pay('+b.id+')">Segna come pagata</button><button class="b" onclick="cal('+b.id+')">Calendario</button><button class="b x" onclick="del('+b.id+')">Elimina</button></div></div>'});
  $("v1").innerHTML=(rd(LNK,"")?'<div class="row" style="align-items:center;margin-bottom:10px"><span class="mut">'+esc(stMsg)+'</span><button class="b" onclick="sync()">↻ Aggiorna</button></div>':"")+(open.length?'<button class="go" style="width:100%;margin-bottom:12px" onclick="calAll()">Aggiungi tutte al calendario</button>':"")+h;
  var paid=data.filter(function(b){return b.paid}),ys={};paid.forEach(function(b){ys[b.paid.slice(0,4)]=1});
  var sel=$("yr"),cur=sel.value||"all";
@@ -786,8 +788,60 @@ $("v12").addEventListener("click",function(e){var b=e.target.closest("[data-s]")
  else if(s==="prod"&&P){var r=prompt("Nome del prodotto (scrivi il nome di un altro prodotto per unirli).\nScrivi ELIMINA per toglierlo.",P.n);if(r===null)return;r=r.trim();if(!r)return;
   if(r.toUpperCase()==="ELIMINA"){if(!confirm("Togliere “"+P.n+"” dai tuoi prodotti?"))return;Object.keys(ALI).forEach(function(a){if(ALI[a]===k)ALI[a]="-"});delete PRD[k]}else prRinomina(k,r)}
  prSave();renderSpesa()});
+/* Paga: scorciatoie per pagare le bollette non domiciliate (il pagamento lo conferma sempre Giuseppe) */
+var PGK="sdc_pagam",PFK="sdc_pagfor",PG=rd(PGK,{}),PF=rd(PFK,{fastweb:{dom:true},eniplenitude:{dom:true}}),PGID=null;
+var SITI={gori:"https://www.goriacqua.com",conte:"https://www.conte.it",eniplenitude:"https://eniplenitude.com",plenitude:"https://eniplenitude.com",eni:"https://eniplenitude.com",fastweb:"https://www.fastweb.it/myfastweb/",enel:"https://www.enel.it",tim:"https://www.tim.it",vodafone:"https://www.vodafone.it",windtre:"https://www.windtre.it",iliad:"https://www.iliad.it"};
+function pfKey(fo){return String(fo||"").toLowerCase().replace(/[^a-z0-9]/g,"")}
+function pgInfo(b){var f=PF[pfKey(b.fo)]||{},p=PG[b.id]||{},k=pfKey(b.fo),sito=p.url||f.url||"";
+ if(!sito)Object.keys(SITI).some(function(s){if(k.indexOf(s)===0){sito=SITI[s];return true}});
+ return{dom:p.dom!=null?p.dom:!!f.dom,pa:p.pa||"",cf:p.cf||f.cf||"",iban:p.iban||f.iban||"",int:p.int||f.int||"",url:sito}}
+function copia(t,msg){var ok=function(){pgToast(msg||"Copiato")};
+ if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(ok,function(){prompt("Copia da qui:",t)});else prompt("Copia da qui:",t)}
+function pgToast(t){var e=$("pgmsg");if(e){e.textContent=t;e.style.visibility="visible";clearTimeout(pgToast.t);pgToast.t=setTimeout(function(){e.style.visibility="hidden"},2500)}}
+function bill(id){return data.filter(function(b){return b.id===id})[0]}
+function pgLinea(b){var i=pgInfo(b);
+ if(i.dom)return'<div class="mut" style="margin-top:8px">🏦 Addebito automatico sul conto: non devi fare niente. <a href="#" style="color:inherit" onclick="pgEdit('+b.id+');return false">Cambia</a></div>';
+ return'<button class="big-btn" style="margin:10px 0 0" onclick="pgApri('+b.id+')">💳 Paga</button>'}
+function pgApri(id){var b=bill(id);if(!b)return;PGID=id;var i=pgInfo(b),h="";
+ h+='<div class="row"><div class="nm" style="font-size:17px">💳 Paga '+esc(b.fo)+' · '+eur(b.im)+'</div><a href="#" class="mut" onclick="pgChiudi();return false" aria-label="Chiudi" style="color:inherit;font-size:18px">✕</a></div>';
+ h+='<div class="mut" style="margin:6px 0 10px">Scegli come pagare. Il pagamento lo confermi tu, nell’app Intesa Sanpaolo o su pagoPA.</div>';
+ if(i.pa){h+='<div style="background:var(--bg);border-radius:14px;padding:10px 12px;margin-bottom:8px"><div class="mut">Codice avviso pagoPA</div><div class="row" style="align-items:center"><b style="font-size:16px;letter-spacing:.5px">'+esc(i.pa.replace(/(\d{4})(?=\d)/g,"$1 "))+'</b><button class="b" style="width:auto;padding:6px 10px" onclick="copia(\''+i.pa+'\',\'Codice avviso copiato\')">📋 Copia</button></div>'+(i.cf?'<div class="mut" style="margin-top:4px">Codice fiscale ente: '+esc(i.cf)+' <a href="#" style="color:inherit" onclick="copia(\''+esc(i.cf)+'\',\'Codice fiscale copiato\');return false">copia</a></div>':'')+'</div>';
+  h+='<button class="big-btn" style="margin:6px 0" onclick="pgPagoPA()">🟢 Paga su pagoPA</button>'}
+ else h+='<div class="mut" style="background:var(--bg);border-radius:14px;padding:10px 12px;margin-bottom:8px">Se la bolletta ha un <b>codice avviso pagoPA</b> (18 cifre), inseriscilo con “Dati di pagamento” e potrai pagare da qui in due tocchi.</div>';
+ h+='<div class="two"><button class="b" onclick="pgBanca()">🏦 App Intesa</button><button class="b" onclick="copia(\''+Number(b.im).toFixed(2).replace(".",",")+'\',\'Importo copiato\')">📋 Copia importo</button></div>';
+ h+='<div class="two" style="margin-top:8px">'+(i.url?'<button class="b" onclick="window.open(\''+esc(i.url)+'\',\'_blank\')">🌐 Sito '+esc(String(b.fo).split(" ")[0])+'</button>':'')+(i.iban?'<button class="b" onclick="pgBonifico()">🏧 Bonifico</button>':'')+'<button class="b" onclick="pgEdit('+b.id+')">✏️ Dati di pagamento</button></div>';
+ h+='<div id="pgmsg" class="mut" style="text-align:center;margin-top:8px;visibility:hidden;color:var(--ok)">.</div>';
+ h+='<button class="go" style="width:100%;margin-top:6px" onclick="pgFatto()">✅ Fatto, l’ho pagata</button>';
+ $("pgbox").innerHTML=h;$("pgov").classList.remove("hide")}
+function pgChiudi(){$("pgov").classList.add("hide");PGID=null}
+function pgPagoPA(){var b=bill(PGID),i=pgInfo(b);copia(i.pa,"Codice avviso copiato: incollalo su pagoPA"+(i.cf?" con il codice fiscale dell’ente":""));setTimeout(function(){window.open("https://checkout.pagopa.it/","_blank")},400)}
+function pgBanca(){var b=bill(PGID),i=pgInfo(b);
+ if(i.pa)copia(i.pa,"Codice avviso copiato. Apri l’app Intesa Sanpaolo Mobile › Paga › pagoPA e incollalo");
+ else if(i.iban)copia(i.iban,"IBAN copiato. Apri l’app Intesa Sanpaolo Mobile › Bonifico e incollalo");
+ else copia(Number(b.im).toFixed(2).replace(".",","),"Importo copiato. Apri l’app Intesa Sanpaolo Mobile per pagare")}
+function pgBonifico(){var b=bill(PGID),i=pgInfo(b);copia(i.iban,"IBAN copiato"+(i.int?" (intestato a "+i.int+")":"")+". Causale: "+b.fo+" "+b.ty+" scadenza "+dt(b.sc))}
+function pgFatto(){var id=PGID;pgChiudi();pay(id)}
+function pgEdit(id){var b=bill(id);if(!b)return;PGID=id;var i=pgInfo(b),h="";
+ h+='<div class="row"><div class="nm" style="font-size:17px">✏️ Dati di pagamento · '+esc(b.fo)+'</div><a href="#" class="mut" onclick="pgChiudi();return false" style="color:inherit;font-size:18px">✕</a></div>';
+ h+='<label style="display:flex;gap:8px;align-items:center;margin-top:10px"><input type="checkbox" id="pg_dom" style="width:auto"'+(i.dom?" checked":"")+'> È con addebito automatico sul conto (domiciliata)</label>';
+ h+='<label>Codice avviso pagoPA (18 cifre)<input id="pg_pa" inputmode="numeric" value="'+esc(i.pa)+'"></label>';
+ h+='<label>Codice fiscale dell’ente (lo trovi accanto al codice avviso)<input id="pg_cf" inputmode="numeric" value="'+esc(i.cf)+'"></label>';
+ h+='<label>IBAN per il bonifico<input id="pg_iban" autocapitalize="characters" value="'+esc(i.iban)+'"></label><label>Intestatario del conto<input id="pg_int" value="'+esc(i.int)+'"></label>';
+ h+='<label>Sito per pagare online<input id="pg_url" autocapitalize="off" value="'+esc(i.url)+'"></label>';
+ h+='<label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="pg_tutti" style="width:auto" checked> Ricorda per tutte le bollette '+esc(b.fo)+'</label>';
+ h+='<div class="mut" id="pg_err" style="color:var(--bad)"></div><div class="two"><button class="b" onclick="pgChiudi()">Annulla</button><button class="go" onclick="pgSalva()">Salva</button></div>';
+ $("pgbox").innerHTML=h;$("pgov").classList.remove("hide")}
+function pgSalva(){var b=bill(PGID),pa=$("pg_pa").value.replace(/\D/g,""),iban=$("pg_iban").value.replace(/\s/g,"").toUpperCase(),url=$("pg_url").value.trim(),cf=$("pg_cf").value.replace(/\D/g,"");
+ if(pa&&pa.length!==18){$("pg_err").textContent="Il codice avviso pagoPA ha 18 cifre.";return}
+ if(cf&&cf.length!==11){$("pg_err").textContent="Il codice fiscale dell’ente ha 11 cifre.";return}
+ if(iban&&!/^IT\d{2}[A-Z]\d{10}[0-9A-Z]{12}$/.test(iban)){$("pg_err").textContent="L’IBAN non sembra italiano: controllalo.";return}
+ if(url&&!/^https?:\/\//i.test(url))url="https://"+url;
+ var dom=$("pg_dom").checked,tutti=$("pg_tutti").checked,k=pfKey(b.fo);
+ PG[b.id]={dom:dom,pa:pa,cf:cf,iban:iban,int:$("pg_int").value.trim(),url:url};
+ if(tutti){PF[k]={dom:dom,cf:cf,iban:iban,int:$("pg_int").value.trim(),url:url};var p=PG[b.id];PG[b.id]={pa:p.pa}}
+ wr(PGK,PG);wr(PFK,PF);pgChiudi();render()}
 /* Versione, guida, tutorial */
-var APP_V="1.7.0",APP_D="17 dic 2026";$("vn").textContent=APP_V+" · "+APP_D;
+var APP_V="1.8.0",APP_D="17 dic 2026";$("vn").textContent=APP_V+" · "+APP_D;
 function hello(n){var e=$("hello");if(!e)return;if(n!==1){e.classList.add("hide");return}
  var t=new Date();t.setHours(12,0,0,0);var urg=0,sc=0;(data||[]).forEach(function(b){if(b.paid||!b.sc)return;var d=Math.round((new Date(b.sc+"T12:00:00")-t)/864e5);if(d<=7){urg++;if(d<0)sc++}});
  e.innerHTML="<b>Ciao Giuseppe! 👋</b><div>"+(urg?"Hai "+urg+(urg===1?" bolletta":" bollette")+" in scadenza questa settimana"+(sc?" ("+sc+" già scadut"+(sc===1?"a":"e")+")":"")+".":"Nessuna bolletta in scadenza questa settimana. 🎉")+"</div>";e.classList.remove("hide")}
