@@ -75,7 +75,7 @@ main{padding:14px 14px 96px}.hide{display:none!important}
 <div class="card gi"><h3>🧾 Bollette</h3><p>“Da pagare” mostra le scadenze in ordine. Tocca “Pagata” quando hai pagato: la bolletta passa nell'archivio. Con Aggiungi inserisci una bolletta a mano. Le bollette trovate nella mail le confermi tu prima che entrino in lista.</p></div>
 <div class="card gi"><h3>💡 Risparmia</h3><p>In Bollette › Risparmia vedi cosa paghi oggi per luce e gas e quanto risparmieresti in un anno con altre offerte. Carica il PDF di una bolletta per inserire il contratto, poi aggiungi le offerte che trovi sul Portale Offerte ARERA: l’app calcola il risparmio, IVA inclusa, sulle sole voci che cambiano da un fornitore all’altro.</p></div>
 <div class="card gi"><h3>🛒 Scontrini</h3><p>Tocca “Scansiona scontrino”, fotografalo su un piano scuro. Controlla i 4 angoli verdi (trascinali se servono) e tocca “Leggi”. Poi correggi negozio, data, totale e righe e salva. Se cambi categoria, spunta “Ricorda” e la volta dopo l'app la userà da sola. In alto vedi quanto spendi nel mese e dove.</p></div>
-<div class="card gi"><h3>📦 Dispensa</h3><p>Scansiona il codice a barre: un prodotto nuovo lo aggiungi (nome e pezzi per confezione), uno già in dispensa scala di 1 pezzo. A zero finisce nella lista della spesa; tocca “Preso” quando lo ricompri. Per i pezzi senza codice usa − e + oppure “Aggiungi senza codice”.</p></div>
+<div class="card gi"><h3>🛒 Spesa</h3><p>Ogni scontrino salvato insegna all’app cosa compri, ogni quanto e a che prezzo. In “Probabilmente ti serve” trovi quello che dovrebbe essere finito: “Preso ✓” lo toglie, “Ce l’ho” le dice che ne hai ancora. Le sigle strane degli scontrini le sistemi una volta sola; tocca un prodotto per rinominarlo, unirlo a un altro o toglierlo. Sotto vedi il prezzo più basso trovato e in quale negozio.</p></div>
 <div class="card gi"><h3>🛟 Se qualcosa non va</h3><p>Controlla di essere online e ricarica la pagina. Se il foglio non risponde, in Altro rifai il collegamento con il link. La lettura dello scontrino sbaglia ogni tanto: per questo c'è sempre la schermata di controllo prima di salvare.</p></div>
 </section>
 
@@ -165,13 +165,14 @@ main{padding:14px 14px 96px}.hide{display:none!important}
 </section>
 
 <section id="v11" class="hide"></section>
+<section id="v12" class="hide"></section>
 <input type="file" id="rpdf" accept="application/pdf,.pdf" class="hide"><input type="file" id="rxml" accept=".xml,text/xml,application/xml" class="hide">
 
 <p class="note">I dati restano nel browser di questo dispositivo; se colleghi il foglio si sincronizzano con il tuo foglio Google privato. L’estrazione è automatica ma può sbagliare: controlla sempre importo e data.</p>
 <button class="b x" id="wipe" style="margin-top:8px">Cancella tutti i miei dati</button>
 <div class="ver">Segretaria di casa · Versione <span id="vn"></span></div>
 </main>
-<div class="nav"><div><button id="m1" class="on"><i>🧾</i>Bollette</button><button id="m2"><i>🛒</i>Scontrini</button><button id="m3"><i>📦</i>Dispensa</button><button id="m4"><i>⚙️</i>Altro</button></div></div>
+<div class="nav"><div><button id="m1" class="on"><i>🧾</i>Bollette</button><button id="m2"><i>📷</i>Scontrini</button><button id="m3"><i>🛒</i>Spesa</button><button id="m4"><i>⚙️</i>Altro</button></div></div>
 <div class="ov hide" id="ov"><div class="tt"><h3 id="ot"></h3><div id="ox"></div><div class="dots" id="od"></div><div class="two"><button class="b" id="oskip" type="button">Salta</button><button class="go" id="onx" type="button">Avanti</button></div></div></div>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
@@ -221,11 +222,11 @@ function sync(){if(!rd(LNK,"")||busy)return Promise.resolve();busy=true;setSt("S
   var ids={};j.righe.forEach(function(r){ids[r.id]=1});data=data.filter(function(b){return !b.sid||ids[b.sid]});
   var inc=merge(j.righe);wr(KEY,data);setSt("Sincronizzato alle "+hhmm()+(inc?" · "+inc+" nel foglio da completare":""))})
  .catch(function(e){setSt("Foglio non raggiunto ("+e.message+"). Riprovo al prossimo aggiornamento.")}).then(function(){busy=false;render()})}
-function tab(n){var i;for(i=1;i<=11;i++){var e=$("v"+i);if(e)e.classList.toggle("hide",i!==n)}
+function tab(n){var i;for(i=1;i<=12;i++){var e=$("v"+i);if(e)e.classList.toggle("hide",i!==n)}
  for(i=1;i<=3;i++)$("t"+i).classList.toggle("on",i===n);$("t4").classList.toggle("on",n===11);
  $("subnav").classList.toggle("hide",n>3&&n!==11);
- var m=(n<=3||n===11)?1:(n===4||n===10)?4:(n===8||n===9)?3:2;for(i=1;i<=4;i++)$("m"+i).classList.toggle("on",i===m);
- stopScan();render();hello(n);if(n===11)renderRis();if(n===5)loadSpese();if(n===8)loadDisp();if(n===9)startScan()}
+ var m=(n<=3||n===11)?1:(n===4||n===10)?4:(n===8||n===9||n===12)?3:2;for(i=1;i<=4;i++)$("m"+i).classList.toggle("on",i===m);
+ stopScan();render();hello(n);if(n===11)renderRis();if(n===12){renderSpesa();if(!rd(PIK,0)&&rd(LNK,""))call("a=spese_lista").then(function(j){SP=j.righe||SP;prImportaVecchi();renderSpesa()}).catch(function(){})}if(n===5)loadSpese();if(n===8)loadDisp();if(n===9)startScan()}
 function tag(d){var c=d<=0?"var(--bad)":d<=7?"var(--warn)":"var(--mut)";return '<span class="tag" style="color:'+c+'">'+(d<0?"Scaduta da "+(-d)+" g":d===0?"Scade oggi":"Tra "+d+" g")+'</span>'}
 function render(){
  var open=data.filter(function(b){return !b.paid}).sort(function(a,b){return a.sc<b.sc?-1:1}),h="";
@@ -267,7 +268,7 @@ function skip(i){seen.push(cands[i].mid);wr(SEEN,seen);cands.splice(i,1);render(
 $("f").addEventListener("submit",function(e){e.preventDefault();data.push({id:Date.now(),fo:$("fo").value.trim(),ty:$("ty").value,im:parseFloat($("im").value),sc:$("sc").value,al:$("al").value,af:$("af").value});wr(KEY,data);this.reset();tab(1);sync()});
 $("q").addEventListener("input",render);$("yr").addEventListener("change",render);
 for(var k=1;k<=3;k++)(function(n){$("t"+n).addEventListener("click",function(){tab(n)})})(k);$("t4").addEventListener("click",function(){tab(11)});
-$("m1").addEventListener("click",function(){tab(1)});$("m2").addEventListener("click",function(){tab(5)});$("m3").addEventListener("click",function(){tab(8)});$("m4").addEventListener("click",function(){tab(4)});
+$("m1").addEventListener("click",function(){tab(1)});$("m2").addEventListener("click",function(){tab(5)});$("m3").addEventListener("click",function(){tab(12)});$("m4").addEventListener("click",function(){tab(4)});
 $("wipe").addEventListener("click",function(){if(confirm("Cancellare tutti i dati?")){data=[];seen=[];cands=[];wr(KEY,data);wr(SEEN,seen);render()}});
 $("ty").innerHTML=TYPES.map(function(t){return '<option>'+t+'</option>'}).join("");
 
@@ -361,6 +362,7 @@ $("salvasp").addEventListener("click",function(){var t=eurNum($("st").value),d=$
  if(!(t>=0)||!d){alert("Controlla totale e data.");return}
  var ar=CUR.articoli.filter(function(a){return a.nome.trim()&&a.prezzo===a.prezzo}).slice(0,40).map(function(a){return a.nome.replace(/[;~]/g," ").trim().slice(0,40)+"~"+a.prezzo}).join(";"),btn=this;btn.disabled=true;
  call("a=spesa_aggiungi&d="+d+"&n="+encodeURIComponent(n)+"&t="+t+"&c="+encodeURIComponent(c)+"&ar="+encodeURIComponent(ar)).then(function(){
+  try{prdImpara(d,n,CUR.articoli)}catch(e){}
   if($("sr").checked){var k=n.toLowerCase().trim().slice(0,40);RG=RG.filter(function(r){return r.k!==k});RG.push({k:k,c:c});return call("a=regola_salva&k="+encodeURIComponent(k)+"&c="+encodeURIComponent(c))}
  }).then(function(){btn.disabled=false;CUR=null;spMese=d.slice(0,7);tab(5)}).catch(function(e){btn.disabled=false;alert("Non salvato: "+e.message)})});
 
@@ -718,14 +720,80 @@ $("v11").addEventListener("click",function(e){var b=e.target.closest("[data-r]")
  else if(r==="open")OF.forEach(function(o){if(o.id===id&&o.link)window.open(o.link,"_blank")});
  else if(r==="del"&&confirm("Eliminare questa offerta dal confronto?")){OF=OF.filter(function(o){return o.id!==id});rSave();renderRis()}});
 
+/* Spesa intelligente: impara i prodotti dagli scontrini */
+var PRK="sdc_prodotti",ALK="sdc_alias",LMK="sdc_listaman",PIK="sdc_prd_import";
+var PRD=rd(PRK,{}),ALI=rd(ALK,{}),LM=rd(LMK,[]),SPORD="n";
+function prSave(){wr(PRK,PRD);wr(ALK,ALI);wr(LMK,LM)}
+function rawNorm(s){return String(s||"").toUpperCase().replace(/[^A-Z0-9À-Ý%,.]+/g," ").replace(/\s+/g," ").trim()}
+function bello(s){s=String(s||"").toLowerCase().replace(/\s+/g," ").trim();return s.charAt(0).toUpperCase()+s.slice(1)}
+function dGiorni(a,b){return Math.round((new Date(b+"T12:00:00")-new Date(a+"T12:00:00"))/864e5)}
+function addGiorni(d,n){var x=new Date(d+"T12:00:00");x.setDate(x.getDate()+n);return x.toISOString().slice(0,10)}
+/* registra gli articoli di uno scontrino */
+function prdImpara(d,neg,articoli,muto){var nuovi=0;
+ (articoli||[]).forEach(function(a){var raw=rawNorm(a.nome),pr=Number(a.prezzo);if(raw.length<3||!(pr>0))return;
+  var k=ALI[raw];if(k==="-")return;if(!k||!PRD[k]){k=raw;ALI[raw]=k;if(!PRD[k]){PRD[k]={n:bello(raw),raw:raw,nuovo:1,acq:[]};nuovi++}}
+  var P=PRD[k];P.acq=P.acq.filter(function(x){return!(x.v&&x.d===d)});
+  if(!P.acq.some(function(x){return x.d===d&&x.neg===neg&&x.p===pr}))P.acq.push({d:d,p:pr,neg:neg});
+  P.stop="";LM=LM.filter(function(m){return m.n.toLowerCase()!==P.n.toLowerCase()})});
+ prSave();return nuovi}
+/* giorni tipici tra un acquisto e l'altro (mediana) */
+function prCadenza(P){var ds=[];P.acq.forEach(function(x){if(ds.indexOf(x.d)<0)ds.push(x.d)});ds.sort();
+ if(ds.length<2)return{ult:ds[ds.length-1]||"",ogni:0,volte:ds.length};
+ var iv=[];for(var i=1;i<ds.length;i++){var g=dGiorni(ds[i-1],ds[i]);if(g>0)iv.push(g)}iv.sort(function(a,b){return a-b});
+ return{ult:ds[ds.length-1],ogni:iv.length?iv[Math.floor(iv.length/2)]:0,volte:ds.length}}
+function ogniTxt(g){return g<14?"ogni "+g+" giorn"+(g===1?"o":"i"):g<60?"ogni "+Math.round(g/7)+" settimane":"ogni "+Math.round(g/30)+" mesi"}
+function faTxt(g){return g<=0?"oggi":g===1?"ieri":g+" giorni fa"}
+function prPrezzi(P){var m=null,ul={};P.acq.forEach(function(x){if(!(x.p>0))return;if(!m||x.p<m.p)m=x;if(!ul[x.neg]||ul[x.neg].d<=x.d)ul[x.neg]=x});return{min:m,ul:ul}}
+var EMO=[[/latte/i,"🥛"],[/pane|cassetta|panin|grissin|fette bisc/i,"🍞"],[/carta ig|scottex|tovagliol|asciuga/i,"🧻"],[/detersiv|ammorbid|sapone|bagnoschiuma|shampoo|dentifric|candeggin/i,"🧴"],[/caff/i,"☕"],[/yog/i,"🥄"],[/pasta|spaghett|penne|fusill|rigaton/i,"🍝"],[/acqua/i,"💧"],[/uova|uovo/i,"🥚"],[/formagg|mozzarell|parmigian|grana|ricott/i,"🧀"],[/biscott|merend|crostat|cornett/i,"🍪"],[/pannolin|salviett/i,"👶"],[/pollo|carne|bovin|maial|salsicc|hamburg/i,"🥩"],[/pesce|tonno|salmon|merluzz/i,"🐟"],[/mela|banan|aranc|frutta|pera|uva\b/i,"🍎"],[/insalat|pomodor|patat|zucchin|carot|verdur|cipoll/i,"🥕"],[/olio/i,"🫒"],[/vino|birra/i,"🍷"],[/succo|bibita|cola|aranciata/i,"🧃"],[/prosciutt|salam|mortadell|wurstel/i,"🥓"],[/cibo|croccant|gatto|cane/i,"🐾"]];
+function emo(n){for(var i=0;i<EMO.length;i++)if(EMO[i][0].test(n))return EMO[i][1]+" ";return"🛍️ "}
+function prServe(){var oggi=today(),out=[];Object.keys(PRD).forEach(function(k){var P=PRD[k],c=prCadenza(P);if(!c.ogni||c.volte<2)return;
+ if(P.stop&&P.stop>oggi)return;var due=addGiorni(c.ult,c.ogni),manca=dGiorni(oggi,due);if(manca<=2)out.push({k:k,P:P,c:c,manca:manca})});
+ return out.sort(function(a,b){return a.manca-b.manca})}
+/* gli articoli degli scontrini già salvati nel foglio, se il foglio li restituisce */
+function prImportaVecchi(){if(rd(PIK,0))return;var n=0;(SP||[]).forEach(function(r){var s=r.ar||r.articoli;if(!s||typeof s!=="string"||!r.d)return;
+ prdImpara(r.d,r.n||"Negozio",s.split(";").map(function(x){var p=x.split("~");return{nome:p[0],prezzo:Number(p[1])}}),1);n++});if(n||(SP&&SP.length))wr(PIK,1)}
+function renderSpesa(){var v=$("v12");if(!v)return;var S=prServe(),oggi=today(),h="",ks=Object.keys(PRD),nuovi=ks.filter(function(k){return PRD[k].nuovo});
+ var tot=S.length+LM.length;
+ h+='<div class="hello"><b>Lista della spesa 🛒</b><div>'+(ks.length?(tot?tot+(tot===1?" cosa probabilmente da comprare":" cose probabilmente da comprare")+". L’ho capito dai tuoi scontrini.":"Per ora non ti manca niente, almeno secondo i tuoi scontrini."):"Fotografa i tuoi scontrini: imparo cosa compri e ogni quanto, e ti preparo io la lista.")+'</div></div>';
+ h+='<div class="card"><div class="row"><div class="nm">Probabilmente ti serve</div>'+(tot?'<span class="pill">'+tot+'</span>':'')+'</div>';
+ S.forEach(function(x){h+='<div class="row" style="align-items:center;margin-top:10px;gap:8px"><div style="min-width:0"><div class="nm">'+emo(x.P.n)+esc(x.P.n)+'</div><div class="mut">'+ogniTxt(x.c.ogni)+' · '+(x.manca>0?"tra "+x.manca+" giorn"+(x.manca===1?"o":"i"):"ultimo "+faTxt(dGiorni(x.c.ult,oggi)))+'</div></div><div style="display:flex;gap:6px;flex:none"><button class="b" style="padding:7px 10px;white-space:nowrap;width:auto" data-s="ho" data-k="'+esc(x.k)+'">Ce l’ho</button><button class="go" style="padding:7px 12px;width:auto;white-space:nowrap;margin:0" data-s="preso" data-k="'+esc(x.k)+'">Preso ✓</button></div></div>'});
+ LM.forEach(function(m,i){h+='<div class="row" style="align-items:center;margin-top:10px;gap:8px"><div><div class="nm">'+emo(m.n)+esc(m.n)+'</div><div class="mut">aggiunto da te</div></div><button class="go" style="padding:7px 12px;width:auto;white-space:nowrap;margin:0;flex:none" data-s="lmpreso" data-i="'+i+'">Preso ✓</button></div>'});
+ if(!tot)h+='<div class="mut" style="margin-top:8px">'+(ks.length?"Niente in lista per ora.":"La lista comparirà dopo qualche scontrino.")+'</div>';
+ h+='<div class="mut" style="margin-top:12px"><a href="#" data-s="mano" style="color:inherit">+ Aggiungi a mano</a></div></div>';
+ if(nuovi.length)h+='<div class="card" style="border:1.5px dashed var(--warn)"><div class="nm">✏️ '+nuovi.length+(nuovi.length===1?" nome da sistemare":" nomi da sistemare")+'</div><div class="mut">'+nuovi.slice(0,3).map(function(k){return"“"+esc(PRD[k].raw)+"”"}).join(", ")+(nuovi.length>3?" e altri":"")+'. Dimmi una volta cosa sono e me li ricordo.</div><button class="b" style="margin-top:8px;width:auto" data-s="sistema">Sistema ora</button></div>';
+ if(ks.length){var L=ks.map(function(k){return{k:k,P:PRD[k],c:prCadenza(PRD[k])}});
+  if(SPORD==="n")L.sort(function(a,b){return b.c.volte-a.c.volte||(a.P.n<b.P.n?-1:1)});else L.sort(function(a,b){return a.P.n.localeCompare(b.P.n)});
+  h+='<div class="row" style="margin:6px 4px 8px"><span class="mut">I tuoi prodotti ('+ks.length+' imparati)</span><a href="#" class="mut" data-s="ord" style="color:inherit">Ordina: '+(SPORD==="n"?"più comprati":"A-Z")+' ▾</a></div>';
+  L.forEach(function(x){var pz=prPrezzi(x.P),m=pz.min,av="";
+   if(m)Object.keys(pz.ul).forEach(function(ng){var u=pz.ul[ng];if(ng!==m.neg&&u.p-m.p>=0.05&&!av)av='<div class="mut" style="margin-top:6px;color:var(--warn)">Da '+esc(ng)+' lo paghi '+eur(u.p)+': '+eur(Math.round((u.p-m.p)*100)/100)+' in più</div>'});
+   h+='<div class="card" data-s="prod" data-k="'+esc(x.k)+'"><div class="row" style="align-items:center"><div style="min-width:0"><div class="nm">'+esc(x.P.n)+'</div><div class="mut">comprato '+x.c.volte+(x.c.volte===1?" volta":" volte")+(x.c.ogni?" · "+ogniTxt(x.c.ogni):"")+'</div></div><div style="text-align:right;flex:none">'+(m?'<div class="nm">'+eur(m.p)+'</div><div class="mut">'+(Object.keys(pz.ul).length>1?"più basso da ":"da ")+esc(m.neg)+'</div>':'')+'</div></div>'+av+'</div>'})}
+ else h+='<div class="empty">Nessun prodotto ancora. Salva uno scontrino con gli articoli e comincio a imparare.</div>';
+ v.innerHTML=h}
+function prSistema(){var ks=Object.keys(PRD).filter(function(k){return PRD[k].nuovo});
+ for(var i=0;i<ks.length;i++){var P=PRD[ks[i]],r=prompt("Sullo scontrino c’è “"+P.raw+"”. Che prodotto è?\n(Scrivi lo stesso nome di un prodotto già presente per unirli. Lascia vuoto per saltare, Annulla per fermarti.)",P.n);
+  if(r===null)break;r=r.trim();if(!r)continue;prRinomina(ks[i],r)}prSave();renderSpesa()}
+function prRinomina(k,nome){var P=PRD[k],dest=null;Object.keys(PRD).forEach(function(j){if(j!==k&&PRD[j].n.toLowerCase()===nome.toLowerCase())dest=j});
+ if(dest){PRD[dest].acq=PRD[dest].acq.concat(P.acq);Object.keys(ALI).forEach(function(a){if(ALI[a]===k)ALI[a]=dest});delete PRD[k]}
+ else{P.n=nome;delete P.nuovo}}
+$("v12").addEventListener("click",function(e){var b=e.target.closest("[data-s]");if(!b)return;var s=b.dataset.s,k=b.dataset.k,P=k&&PRD[k];
+ if(s!=="prod")e.preventDefault();
+ if(s==="preso"&&P){P.acq.push({d:today(),p:null,neg:"",v:1});P.stop=""}
+ else if(s==="ho"&&P){var c=prCadenza(P);P.stop=addGiorni(today(),Math.max(2,Math.round(c.ogni/2)))}
+ else if(s==="lmpreso"){LM.splice(+b.dataset.i,1)}
+ else if(s==="mano"){var n=prompt("Cosa devi comprare?");if(!n||!n.trim())return;LM.push({n:n.trim()})}
+ else if(s==="sistema"){prSistema();return}
+ else if(s==="ord"){SPORD=SPORD==="n"?"a":"n"}
+ else if(s==="prod"&&P){var r=prompt("Nome del prodotto (scrivi il nome di un altro prodotto per unirli).\nScrivi ELIMINA per toglierlo.",P.n);if(r===null)return;r=r.trim();if(!r)return;
+  if(r.toUpperCase()==="ELIMINA"){if(!confirm("Togliere “"+P.n+"” dai tuoi prodotti?"))return;Object.keys(ALI).forEach(function(a){if(ALI[a]===k)ALI[a]="-"});delete PRD[k]}else prRinomina(k,r)}
+ prSave();renderSpesa()});
 /* Versione, guida, tutorial */
-var APP_V="1.6.1",APP_D="17 dic 2026";$("vn").textContent=APP_V+" · "+APP_D;
+var APP_V="1.7.0",APP_D="17 dic 2026";$("vn").textContent=APP_V+" · "+APP_D;
 function hello(n){var e=$("hello");if(!e)return;if(n!==1){e.classList.add("hide");return}
  var t=new Date();t.setHours(12,0,0,0);var urg=0,sc=0;(data||[]).forEach(function(b){if(b.paid||!b.sc)return;var d=Math.round((new Date(b.sc+"T12:00:00")-t)/864e5);if(d<=7){urg++;if(d<0)sc++}});
  e.innerHTML="<b>Ciao Giuseppe! 👋</b><div>"+(urg?"Hai "+urg+(urg===1?" bolletta":" bollette")+" in scadenza questa settimana"+(sc?" ("+sc+" già scadut"+(sc===1?"a":"e")+")":"")+".":"Nessuna bolletta in scadenza questa settimana. 🎉")+"</div>";e.classList.remove("hide")}
 $("hb").addEventListener("click",function(){tab(10);window.scrollTo(0,0)});
 $("gclose").addEventListener("click",function(){tab(1)});
-var TST=[["Benvenuto! 👋","Ti mostro in un minuto come funziona la tua Segretaria di casa.",1],["Bollette 🧾","Qui vedi cosa scade. Tocca “Pagata” e finisce nell'archivio. Con Aggiungi inserisci una bolletta a mano.",1],["Scontrini 🛒","Fotografa lo scontrino: l'app legge negozio e totale e ti dice dove spendi di più.",5],["Dispensa 📦","Scansiona il codice a barre di un prodotto: lo aggiungi, oppure lo scarichi quando lo apri. A zero va nella lista della spesa.",8],["Risparmia 💡","In Bollette › Risparmia confronti i tuoi contratti di luce e gas con altre offerte e vedi quanto risparmi in un anno.",11],["Il punto interrogativo ❓","Il tasto giallo in alto apre la guida. Da lì rifai questo tutorial quando vuoi. Buon lavoro!",1]],TI=0;
+var TST=[["Benvenuto! 👋","Ti mostro in un minuto come funziona la tua Segretaria di casa.",1],["Bollette 🧾","Qui vedi cosa scade. Tocca “Pagata” e finisce nell'archivio. Con Aggiungi inserisci una bolletta a mano.",1],["Scontrini 📷","Fotografa lo scontrino: l'app legge negozio e totale e ti dice dove spendi di più.",5],["Spesa 🛒","Dai tuoi scontrini l’app impara cosa compri e ogni quanto, e ti prepara la lista della spesa da sola.",12],["Risparmia 💡","In Bollette › Risparmia confronti i tuoi contratti di luce e gas con altre offerte e vedi quanto risparmi in un anno.",11],["Il punto interrogativo ❓","Il tasto giallo in alto apre la guida. Da lì rifai questo tutorial quando vuoi. Buon lavoro!",1]],TI=0;
 function tour(i){TI=i;if(i>=TST.length){$("ov").classList.add("hide");try{localStorage.setItem("sdc_tour","1")}catch(e){}tab(1);return}
  $("ov").classList.remove("hide");$("ot").textContent=TST[i][0];$("ox").textContent=TST[i][1];$("od").innerHTML=TST.map(function(_,k){return"<i"+(k===i?' class="on"':"")+"></i>"}).join("");$("onx").textContent=i===TST.length-1?"Fine":"Avanti";tab(TST[i][2]);window.scrollTo(0,0)}
 $("onx").addEventListener("click",function(){tour(TI+1)});$("oskip").addEventListener("click",function(){tour(TST.length)});$("gtour").addEventListener("click",function(){tour(0)});
