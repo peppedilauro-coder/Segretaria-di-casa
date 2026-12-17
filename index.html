@@ -217,6 +217,7 @@ function merge(rows){var n=0,inc=0;rows.forEach(function(r){
  var b=data.filter(function(x){return x.sid===r.id})[0],paid=r.st==="pagata";
  if(!b){b={id:Date.now()+n++,sid:r.id};data.push(b)}
  b.fo=r.fo;b.ty=r.ty;b.im=r.im;b.sc=r.sc;b.al=r.al||"";b.af=r.af||"";
+ try{if(r.pa||r.cf||r.iban||r.dom){var pp=PG[b.id]||{};if(!pp.pa&&r.pa)pp.pa=r.pa;if(!pp.cf&&r.cf)pp.cf=r.cf;if(!pp.iban&&r.iban)pp.iban=r.iban;if(pp.dom==null&&r.dom)pp.dom=true;PG[b.id]=pp;wr(PGK,PG)}}catch(e){}
  if(paid&&!b.paid)b.paid=r.sc<today()?r.sc:today();
  if(!paid&&b.paid)delete b.paid});return inc}
 function sync(){if(!rd(LNK,"")||busy)return Promise.resolve();busy=true;setSt("Sincronizzo…");
@@ -841,7 +842,7 @@ function pgSalva(){var b=bill(PGID),pa=$("pg_pa").value.replace(/\D/g,""),iban=$
  if(tutti){PF[k]={dom:dom,cf:cf,iban:iban,int:$("pg_int").value.trim(),url:url};var p=PG[b.id];PG[b.id]={pa:p.pa}}
  wr(PGK,PG);wr(PFK,PF);pgChiudi();render()}
 /* Versione, guida, tutorial */
-var APP_V="1.8.0",APP_D="17 dic 2026";$("vn").textContent=APP_V+" · "+APP_D;
+var APP_V="1.8.1",APP_D="17 dic 2026";$("vn").textContent=APP_V+" · "+APP_D;
 function hello(n){var e=$("hello");if(!e)return;if(n!==1){e.classList.add("hide");return}
  var t=new Date();t.setHours(12,0,0,0);var urg=0,sc=0;(data||[]).forEach(function(b){if(b.paid||!b.sc)return;var d=Math.round((new Date(b.sc+"T12:00:00")-t)/864e5);if(d<=7){urg++;if(d<0)sc++}});
  e.innerHTML="<b>Ciao Giuseppe! 👋</b><div>"+(urg?"Hai "+urg+(urg===1?" bolletta":" bollette")+" in scadenza questa settimana"+(sc?" ("+sc+" già scadut"+(sc===1?"a":"e")+")":"")+".":"Nessuna bolletta in scadenza questa settimana. 🎉")+"</div>";e.classList.remove("hide")}
