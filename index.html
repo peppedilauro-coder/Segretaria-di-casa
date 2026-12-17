@@ -565,7 +565,9 @@ $("sync").addEventListener("click",function(){var u=$("lk").value.trim();
  if(!/^https:\/\/script\.google\.com\/macros\/s\/[^?\s]+\/exec\?t=[A-Za-z0-9]+$/.test(u)){setSt("Il link non sembra giusto: copialo intero dalla scheda Collegamento del foglio.");return}
  wr(LNK,u);$("lk").value="";sync()});
 $("unlink").addEventListener("click",function(){wr(LNK,"");wr(QK,[]);setSt("Non collegato.");render()});
-data=rd(KEY,[]);seen=rd(SEEN,[]);$("cid").value=rd(CIDK,"");setSt(rd(LNK,"")?"Collegato al foglio.":"Non collegato.");render();if(rd(LNK,""))sync();
+data=rd(KEY,[]);seen=rd(SEEN,[]);$("cid").value=rd(CIDK,"");setSt(rd(LNK,"")?"Collegato al foglio.":"Non collegato.");
+/* avvio dopo che tutto lo script è caricato (render usa funzioni definite più in basso) */
+setTimeout(function(){try{render()}catch(e){console.error(e)}if(rd(LNK,""))sync()},0);
 
 /* Risparmia: confronto offerte luce e gas */
 var CK="sdc_contratti",OFK="sdc_offerte",PORTALE="https://www.ilportaleofferte.it/portaleOfferte/";
@@ -842,7 +844,7 @@ function pgSalva(){var b=bill(PGID),pa=$("pg_pa").value.replace(/\D/g,""),iban=$
  if(tutti){PF[k]={dom:dom,cf:cf,iban:iban,int:$("pg_int").value.trim(),url:url};var p=PG[b.id];PG[b.id]={pa:p.pa}}
  wr(PGK,PG);wr(PFK,PF);pgChiudi();render()}
 /* Versione, guida, tutorial */
-var APP_V="1.8.1",APP_D="17 dic 2026";$("vn").textContent=APP_V+" · "+APP_D;
+var APP_V="1.8.2",APP_D="17 dic 2026";$("vn").textContent=APP_V+" · "+APP_D;
 function hello(n){var e=$("hello");if(!e)return;if(n!==1){e.classList.add("hide");return}
  var t=new Date();t.setHours(12,0,0,0);var urg=0,sc=0;(data||[]).forEach(function(b){if(b.paid||!b.sc)return;var d=Math.round((new Date(b.sc+"T12:00:00")-t)/864e5);if(d<=7){urg++;if(d<0)sc++}});
  e.innerHTML="<b>Ciao Giuseppe! 👋</b><div>"+(urg?"Hai "+urg+(urg===1?" bolletta":" bollette")+" in scadenza questa settimana"+(sc?" ("+sc+" già scadut"+(sc===1?"a":"e")+")":"")+".":"Nessuna bolletta in scadenza questa settimana. 🎉")+"</div>";e.classList.remove("hide")}
